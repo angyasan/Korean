@@ -2,188 +2,2548 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8" />
+<!-- スマホの画面幅に合わせて表示する -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#17181c" />
 <title>韓国語単語帳</title>
-
 <style>
-body {
-  font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
-  background:#1e1e1e;
-  color:#eee;
-  padding:24px;
-  max-width:700px;
-  margin:auto;
-  font-size: 18px;
-}
+  :root {
+    color-scheme: dark;
+    --bg: #17181c; --surface: #23252b; --surface2: #2e3138; --line: #363a43;
+    --ink: #eef0f3; --muted: #a3a9b5;
+    --blue: #3b8cff; --red: #e5484d; --green: #2f9e5b; --orange: #ff9800; --violet: #b69cff;
+    --gutter: max(16px, env(safe-area-inset-left, 0px));
+    --safe-top: env(safe-area-inset-top, 0px); /* 上の時計やカメラの部分 */
+  }
+  * { box-sizing: border-box; }
+  html { font-family: -apple-system, "Hiragino Sans", "Apple SD Gothic Neo", "Noto Sans JP", "Noto Sans KR", sans-serif; touch-action: manipulation; background: var(--bg); -webkit-text-size-adjust: 100%; }
+  body { font-size: 16px; line-height: 1.45; max-width: 640px; margin: 0 auto; padding: 0 var(--gutter) calc(96px + env(safe-area-inset-bottom, 0px)); background: var(--bg); color: var(--ink); }
+  body.locked { overflow: hidden; }
+  [lang="ko"] { font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; word-break: keep-all; }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; color: var(--ink); }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  [hidden] { display: none !important; }
 
-h2 { text-align:center; }
+  /* 上に固定する部分：タイトル・タブ・検索 */
+  #topBar { position: sticky; top: 0; z-index: 1000; margin: 0 calc(-1 * var(--gutter)); padding: calc(6px + var(--safe-top)) var(--gutter) 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  #titleRow { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
+  #homeBtn { padding: 6px 0; border: none; background: none; font-size: 19px; font-weight: bold; white-space: nowrap; }
+  #appVersion { flex: 1; min-width: 0; overflow: hidden; font-size: 12px; color: var(--muted); }
+  #openInfoBtn { width: 44px; height: 38px; padding: 6px 0 6px 12px; border: none; background: none; color: var(--blue); line-height: 0; }
+  #openInfoBtn svg { width: 26px; height: 26px; }
+  .tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
+  .tab-btn { min-height: 36px; padding: 0; border: none; border-radius: 8px; background: var(--surface); font-size: clamp(12.5px, 3.6vw, 15px); font-weight: bold; white-space: nowrap; user-select: none; -webkit-user-select: none; }
+  .tab-btn.active { background: var(--blue); color: #fff; }
+  #searchRow { display: flex; gap: 8px; }
+  #searchInput { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 16px; -webkit-appearance: none; appearance: none; }
+  #searchInput::placeholder { color: var(--muted); }
 
-.tab {
-  display:flex;
-  overflow-x:auto;
-  gap:6px;
-  margin-bottom:10px;
-}
+  .control-btn { min-height: 36px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 14px; }
+  .control-btn:active { background: var(--surface2); }
 
-.tab button {
-  flex:1;
-  padding:8px;
-  border:none;
-  background:#333;
-  color:white;
-  border-radius:6px;
-  cursor:pointer;
-}
+  /* 親指が届く下のバー */
+  #bottomBar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 990; padding: 8px var(--gutter) calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--line); }
+  #controls { display: flex; gap: 6px; max-width: 608px; margin: 0 auto; user-select: none; -webkit-user-select: none; }
+  #controls button { flex: 1 1 0; min-width: 0; min-height: 50px; padding: 4px 2px; font-size: 12.5px; line-height: 1.25; border-radius: 12px; }
+  #controls #shuffleBtn { flex: 1.3 1 0; letter-spacing: -0.5px; }
+  #controls #jumpBtn { flex: 0 0 46px; font-size: 20px; }
+  #controls #openQuizBtn { flex: 1.6 1 0; background: var(--blue); border-color: var(--blue); color: #fff; font-size: 17px; font-weight: bold; }
+  #openQuizBtn small { display: block; font-size: 11px; font-weight: normal; line-height: 1.2; white-space: nowrap; }
+  #controls #resumeQuizBtn { flex: 1.15 1 0; background: var(--orange); border-color: var(--orange); color: #1c1200; font-size: 13px; font-weight: bold; }
 
-.tab button.active {
-  background:#007bff;
-}
+  /* 単語リスト */
+  #content { padding-top: 4px; }
+  .entry { border-bottom: 1px solid var(--line); }
+  .row { display: block; width: 100%; padding: 14px 0; border: none; background: none; text-align: left; font-size: 18px; overflow-wrap: anywhere; }
+  .entry.open .row { padding-bottom: 6px; }
+  .badge { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 9px; font-size: 11px; line-height: 18px; vertical-align: 2px; }
+  .badge.basic { background: rgba(47,158,91,0.22); color: #7fdca3; }
+  .badge.weak { background: rgba(229,72,77,0.2); color: #ff8b8e; }
+  .details { padding-bottom: 14px; }
+  .main-ko { font-weight: bold; font-size: 24px; overflow-wrap: anywhere; }
+  .kana { color: var(--muted); font-size: 15px; }
+  .main-ko + .kana { margin-left: 10px; }
+  .detail-btns { display: flex; gap: 8px; margin-top: 10px; }
+  .detail-btns button { min-height: 42px; flex: 1 1 0; padding: 4px 2px; }
+  .play-btn { border: 1px solid var(--blue); border-radius: 10px; background: rgba(59,140,255,0.14); color: #8dbcff; font-size: 15px; font-weight: bold; }
+  .star-btn.on { border-color: var(--red); color: #ff8b8e; }
+  .note { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: rgba(182,156,255,0.12); color: #d6c8ff; font-size: 14px; }
+  .block-label { margin: 12px 0 4px; font-size: 12px; color: var(--muted); }
 
-.word {
-  background:#2a2a2a;
-  padding:18px;
-  margin-bottom:14px;
-  border-radius:10px;
-  cursor:pointer;
-}
+  /* 韓国語＋カナ＋日本語の1行（例文・動詞の形・レッスンの例）。どこを押しても音が出る */
+  .say-row { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 6px; padding: 9px 12px; border: none; border-radius: 10px; background: var(--surface); text-align: left; }
+  .say-row:active { background: var(--surface2); }
+  .say-row .label { flex: 0 0 76px; font-size: 12.5px; color: var(--muted); }
+  .say-row .txt { flex: 1; min-width: 0; }
+  .say-row .txt > span { display: block; overflow-wrap: anywhere; }
+  .say-row .k { font-size: 18px; font-weight: bold; }
+  .say-row .r { font-size: 13.5px; color: var(--muted); }
+  .say-row .j { font-size: 15px; }
+  .say-row .spk { flex: none; font-size: 16px; opacity: 0.75; }
 
-.ko {
-  display:none;
-  margin-top:6px;
-  color:#fff;
-}
+  .search-group-header { display: flex; align-items: center; gap: 8px; margin: 18px 0 4px; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--cat-color) 32%, var(--bg)); color: #fff; font-weight: bold; }
+  .search-group-count { font-size: 13px; font-weight: normal; color: #ddd; }
+  .search-empty { color: var(--muted); padding: 32px 0; text-align: center; }
+  .weak-banner { display: flex; align-items: center; gap: 10px; margin: 10px 0 6px; padding: 12px; border-radius: 10px; background: rgba(229,72,77,0.14); color: #ffb3b5; font-size: 14px; }
+  .weak-banner span { flex: 1; }
+  .extra-banner { display: block; width: 100%; margin: 10px 0 6px; padding: 12px; border: 1px solid #ffc107; border-radius: 10px; background: rgba(255,193,7,0.1); color: #ffc107; font-size: 15px; font-weight: bold; }
 
-.jp {
-  font-weight:bold;
-}
+  /* 入門タブ */
+  .next-card { margin: 12px 0 6px; padding: 14px 16px 16px; border-radius: 14px; background: var(--surface); }
+  .next-card .cap { font-size: 13px; color: var(--muted); }
+  .next-card .ttl { margin: 2px 0 10px; font-size: 19px; font-weight: bold; }
+  .meter { height: 6px; margin: 8px 0 12px; border-radius: 3px; background: var(--surface2); overflow: hidden; }
+  .meter i { display: block; height: 100%; border-radius: 3px; background: var(--green); }
+  .sec-title { margin: 22px 0 2px; font-size: 14px; font-weight: bold; color: var(--muted); }
+  .step { border-bottom: 1px solid var(--line); }
+  .step-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 0; border: none; background: none; text-align: left; }
+  .step-num { flex: 0 0 30px; height: 30px; border-radius: 50%; background: var(--surface2); font-size: 14px; font-weight: bold; line-height: 30px; text-align: center; }
+  .step.done .step-num { background: var(--green); color: #fff; }
+  .step-head .t { flex: 1; min-width: 0; font-size: 17px; font-weight: bold; }
+  .step-head .t small { display: block; font-size: 13px; font-weight: normal; color: var(--muted); }
+  .step-head .arrow { flex: none; color: var(--muted); transition: transform 0.15s; }
+  .step.open .arrow { transform: rotate(90deg); }
+  .step-body { padding: 0 0 18px; }
+  .step-body p { margin: 8px 0 10px; font-size: 15.5px; line-height: 1.7; }
+  .step-body h4 { margin: 16px 0 6px; font-size: 15px; }
+  .step-body b { color: #9fc6ff; }
+  .step-btns { display: grid; gap: 8px; margin-top: 14px; }
+  .big-btn { display: block; width: 100%; min-height: 52px; padding: 10px; border: none; border-radius: 12px; background: var(--blue); color: #fff; font-size: 17px; font-weight: bold; }
+  .big-btn:disabled { opacity: 0.4; }
+  .big-btn.sub { background: var(--surface2); color: var(--ink); }
+  .build { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 8px 0; padding: 12px 8px; border: none; border-radius: 12px; background: var(--surface); }
+  .build span { text-align: center; }
+  .build .part { min-width: 46px; font-size: 28px; font-weight: bold; line-height: 1.2; }
+  .build small { display: block; font-size: 11.5px; font-weight: normal; color: var(--muted); }
+  .build .c { color: #8dbcff; } .build .v { color: #ffb74d; } .build .b { color: #7fdca3; }
+  .letters { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; margin: 10px 0; }
+  .letters button { padding: 8px 2px 7px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .letters button b { display: block; font-size: 32px; line-height: 1.25; color: var(--ink); }
+  .letters button small { display: block; font-size: 12.5px; color: var(--muted); }
+  .word-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .word-cards button { min-height: 74px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .word-cards b { display: block; font-size: 22px; color: var(--ink); }
+  .word-cards small { display: block; font-size: 12.5px; color: var(--muted); }
+  .scroll-x { overflow-x: auto; margin: 10px 0; }
+  .lesson-table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  .lesson-table th, .lesson-table td { padding: 6px; border-bottom: 1px solid var(--line); text-align: center; }
+  .lesson-table th { font-size: 12.5px; color: var(--muted); font-weight: normal; }
+  .lesson-table button { width: 100%; padding: 4px; border: none; border-radius: 8px; background: var(--surface); font-size: 18px; font-weight: bold; }
+  .lesson-table button small { display: block; font-size: 12px; font-weight: normal; color: var(--muted); }
+  .sentence { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .sentence button { flex: 1 0 auto; padding: 8px 10px; border: none; border-radius: 10px; background: var(--surface); }
+  .sentence button b { display: block; font-size: 18px; color: var(--ink); }
+  .sentence button small { display: block; font-size: 12.5px; color: var(--muted); }
+  .chart { border-collapse: separate; border-spacing: 3px; }
+  .chart th { min-width: 34px; font-size: 15px; color: #ffb74d; font-weight: bold; }
+  .chart th:first-child { position: sticky; left: 0; background: var(--bg); color: #8dbcff; }
+  .chart button { width: 46px; padding: 4px 0; border: none; border-radius: 8px; background: var(--surface); font-size: 19px; line-height: 1.2; }
+  .chart button small { display: block; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+  .chart button:active { background: var(--blue); }
+  #toolInput { display: block; width: 100%; min-height: 84px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 18px; }
+  #toolOut { min-height: 28px; margin: 10px 0; font-size: 18px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-.kana {
-  font-size:16px;
-  color:#eee;
-}
+  /* 画面にかぶせて出すもの */
+  #infoOverlay, #quizSheet { display: none; position: fixed; inset: 0; z-index: 1500; justify-content: center; align-items: flex-start; overflow-y: auto; overscroll-behavior: contain; padding: calc(12px + var(--safe-top)) 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: rgba(0,0,0,0.7); }
+  #infoBox, #quizSheetBox { position: relative; width: 100%; max-width: 480px; padding: 16px; border-radius: 16px; background: var(--surface); }
+  #infoBox h3, #quizSheetBox h3 { margin: 0 44px 12px 0; font-size: 18px; }
+  .close-btn { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: none; background: none; font-size: 20px; color: var(--muted); }
 
-.btn {
-  margin-left:12px;
-  cursor:pointer;
-  background:none;
-  border:2px solid #888;
-  color:#fff;
-  padding:8px 12px;
-  border-radius:8px;
-  font-size:20px;
-}
+  /* クイズの設定（下から出す） */
+  #quizSheet { align-items: flex-end; padding: 0; }
+  #quizSheetBox { max-width: 640px; max-height: 100%; overflow-y: auto; padding: 16px var(--gutter) calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 18px 18px 0 0; }
+  #quizSheetBox .row-label { margin: 12px 0 6px; font-size: 13px; color: var(--muted); }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+  .seg button { min-height: 46px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface2); font-size: 15px; line-height: 1.25; }
+  .seg button small { display: block; font-size: 11.5px; color: var(--muted); }
+  .seg button.on { border-color: var(--blue); background: rgba(59,140,255,0.22); font-weight: bold; }
+  .seg button.on small { color: #b9d5ff; font-weight: normal; }
+  .seg button:disabled { opacity: 0.4; }
+  #scopeSeg { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #scopeNote { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  #quizSheetBox > .big-btn { margin-top: 16px; }
+  .saved-quiz { display: flex; gap: 6px; margin-bottom: 8px; }
+  .saved-quiz .go { flex: 1; min-height: 52px; padding: 6px 14px; border: none; border-radius: 12px; background: var(--orange); color: #1c1200; font-weight: bold; text-align: left; line-height: 1.3; }
+  .saved-quiz .go small { display: block; font-weight: normal; }
+  .saved-quiz .del { width: 52px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--muted); font-size: 13px; }
+
+  /* クイズ画面・文字の練習画面：全画面にして、ボタンは親指が届く下にまとめる */
+  .full { display: none; position: fixed; inset: 0; z-index: 1100; justify-content: center; background: var(--bg); }
+  .full-box { display: flex; flex-direction: column; width: 100%; max-width: 640px; height: 100%; padding: calc(8px + var(--safe-top)) var(--gutter) calc(12px + env(safe-area-inset-bottom, 0px)); text-align: center; }
+  .full-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .full-top button { flex: none; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 14px; }
+  .mode-label { min-width: 0; padding: 4px 12px; border-radius: 12px; background: var(--mode-color, #4a5160); color: #fff; font-size: 13px; font-weight: bold; }
+  #tempQuitBtn { color: #ffb74d; }
+  #quitQuizBtn, #miniQuit, #studyQuit { color: var(--muted); }
+  .bar { flex: none; height: 6px; margin: 10px 0 8px; border-radius: 3px; background: var(--surface2); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--blue); transition: width 0.2s; }
+  #quizMeta { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; font-size: 13px; color: var(--muted); }
+  .progress { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .progress.review { color: #ffb74d; }
+  .progress.final-review { color: var(--violet); font-weight: bold; }
+  .toggle { min-height: 34px; min-width: 52px; padding: 0 12px; border: none; border-radius: 17px; font-size: 13px; font-weight: bold; color: #fff; background: #5a5f6b; }
+  .toggle.on { background: var(--green); }
+  .card-area { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 12px 0; }
+  .card-area::before, .card-area::after { content: ""; flex: 1; }
+  .q-main { font-size: clamp(26px, 7.6vw, 36px); font-weight: bold; line-height: 1.35; overflow-wrap: anywhere; text-wrap: balance; }
+  .q-kana { min-height: 24px; margin-top: 4px; font-size: 16px; color: var(--muted); }
+  .q-hint { margin-top: 10px; }
+  .q-hint span { display: inline-block; padding: 5px 14px; border-radius: 14px; background: var(--hint-color, #555); color: #fff; font-size: 14px; font-weight: bold; }
+  .q-hint button { color: var(--violet); }
+  .listen-btn { width: 112px; height: 112px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface2); font-size: 46px; }
+  .listen-cap { margin: 14px 0 0; font-size: 15px; color: var(--muted); }
+  /* 答えの場所は最初から取っておき、出たときに問題の位置がずれないようにする */
+  #quizAnswer { min-height: 150px; margin-top: 14px; width: 100%; }
+  .a-main { font-size: clamp(22px, 6.4vw, 30px); color: #9fc6ff; overflow-wrap: anywhere; }
+  .a-kana { margin-top: 2px; font-size: 16px; color: var(--muted); }
+  .a-sub { margin-top: 6px; font-size: 14.5px; color: var(--muted); }
+  .pill-row { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+  .pill { min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); font-size: 14px; }
+  #quizSub { flex: none; display: flex; justify-content: space-between; min-height: 36px; margin-bottom: 6px; }
+  #prevBtn { min-width: 72px; border: none; background: none; color: var(--muted); font-size: 15px; text-align: left; padding: 0 8px 0 0; }
+  .choices { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .choices.long { grid-template-columns: 1fr; gap: 7px; }
+  .choices button { min-height: 58px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface2); font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; text-wrap: balance; }
+  .choices.long button { min-height: 48px; font-size: 16px; }
+  .choices button small { display: block; font-size: 12.5px; color: var(--muted); }
+  .choices button.correct { background: var(--green); border-color: var(--green); color: #fff; }
+  .choices button.wrong { background: var(--red); border-color: var(--red); color: #fff; }
+  .choices button.correct small, .choices button.wrong small { color: rgba(255,255,255,0.85); }
+  .choices.big button { min-height: 66px; font-size: 30px; font-weight: bold; }
+  .judge { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: 62px; }
+  .judge button { min-height: 62px; border: none; border-radius: 14px; color: #fff; font-size: 17px; font-weight: bold; }
+  .judge .wide { grid-column: 1 / -1; background: var(--blue); }
+  #wrongBtn { background: var(--red); }
+  #rightBtn { background: var(--green); }
+
+  /* 文字の練習 */
+  .study-ch { padding: 0 20px; border: none; background: none; font-size: min(42vw, 180px); font-weight: bold; line-height: 1.2; }
+  .study-read { font-size: 26px; font-weight: bold; color: #9fc6ff; }
+  .study-tip { max-width: 420px; margin: 12px auto 0; font-size: 16px; line-height: 1.65; }
+  .mini-big { font-size: min(30vw, 130px); font-weight: bold; line-height: 1.2; }
+  .mini-word { font-size: clamp(34px, 11vw, 52px); font-weight: bold; line-height: 1.3; }
+  .mini-sentence { font-size: 24px; font-weight: bold; line-height: 1.5; }
+  .mini-sentence .blank { display: inline-block; min-width: 2.4em; border-bottom: 2px solid var(--muted); color: #6fd99a; }
+  .mini-sentence .blank.wrong { color: #ff8b8e; }
+  #miniNote { min-height: 72px; margin-top: 12px; font-size: 16px; line-height: 1.6; }
+  #miniNote .ok { color: #6fd99a; font-weight: bold; } #miniNote .ng { color: #ff8b8e; font-weight: bold; }
+  .mini-result { font-size: 22px; font-weight: bold; }
+  .mini-result small { display: block; margin-top: 8px; font-size: 15px; font-weight: normal; color: var(--muted); }
+
+  /* 設定 */
+  #infoBox h4 { margin: 22px 0 6px; font-size: 16px; }
+  #infoBox ul { margin: 4px 0; padding-left: 20px; font-size: 14px; line-height: 1.7; }
+  .setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .setting small { display: block; color: var(--muted); font-size: 12.5px; }
+  .setting .control-btn { flex: none; min-height: 42px; background: var(--surface2); }
+  .setting-btns { flex: none; display: flex; gap: 6px; }
+  #backupStatus { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  #studyStats { margin: 0 0 6px; padding: 12px 14px; border-radius: 12px; background: var(--surface2); font-size: 15px; }
+  #studyStats dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
+  #studyStats dt { color: var(--muted); }
+  #studyStats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  #studyStats dd b { font-size: 18px; }
+
+  /* お知らせ */
+  #notice { display: none; position: fixed; inset: 0; z-index: 2000; padding: 16px; justify-content: center; align-items: center; background: rgba(0,0,0,0.8); }
+  .notice-box { width: 100%; max-width: 330px; padding: 26px 22px 22px; border-radius: 18px; background: var(--surface); text-align: center; }
+  .notice-icon { font-size: 40px; line-height: 1.2; }
+  .notice-box h2 { margin: 6px 0; font-size: 21px; }
+  .notice-box p { margin: 6px 0 18px; color: var(--muted); white-space: pre-line; }
+  .notice-box button { width: 100%; min-height: 52px; margin-top: 8px; border: none; border-radius: 12px; color: #fff; font-size: 17px; font-weight: bold; }
+  #toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); z-index: 3000; width: max-content; max-width: 88vw; padding: 10px 16px; border-radius: 12px; background: #3a3e48; font-size: 14px; transform: translateX(-50%); }
+  @media (max-height: 640px) {
+    .card-area { padding: 4px 0; }
+    .study-ch { font-size: 100px; } .mini-big { font-size: 80px; }
+    .choices button { min-height: 46px; } .choices.big button { min-height: 52px; font-size: 24px; }
+    .judge, .judge button { min-height: 50px; }
+    #quizAnswer { min-height: 120px; } #miniNote { min-height: 48px; margin-top: 6px; }
+    .listen-btn { width: 80px; height: 80px; font-size: 32px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
-
 <body>
 
-<h2>📘 韓国語単語帳</h2>
-
-<div class="tab">
-  <button class="active" onclick="setTab('common')">よく使う</button>
-  <button onclick="setTab('phrase')">フレーズ</button>
-  <button onclick="setTab('verb')">動詞</button>
-  <button onclick="setTab('noun')">名詞</button>
-  <button onclick="setTab('adj')">形容詞</button>
-  <button onclick="setTab('adv')">副詞</button>
+<div id="topBar">
+  <div id="titleRow">
+    <button id="homeBtn" title="入門の画面に戻る">📗 韓国語単語帳</button>
+    <!-- バージョン：アプリの見た目や動きを変えたら、ここの数字を上げる -->
+    <span id="appVersion">v2.0.0</span>
+    <button id="openInfoBtn" aria-label="設定と記録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10.2"/><line x1="12" y1="10.5" x2="12" y2="17"/><line x1="10" y1="17" x2="14" y2="17"/><line x1="10.5" y1="10.5" x2="12" y2="10.5"/><circle cx="12" cy="7" r="1" fill="currentColor" stroke="none"/></svg></button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div id="searchRow">
+    <input type="search" id="searchInput" placeholder="全部から検索（日本語・ハングル・カナ）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+  </div>
 </div>
 
-<div id="list"></div>
+<div id="content"></div>
+
+<!-- 親指が届く下のバー -->
+<div id="bottomBar">
+  <div id="controls">
+    <button id="jumpBtn" class="control-btn" aria-label="一番下へ">↓</button>
+    <button id="listLangBtn" class="control-btn" title="一覧で先に見せる言語を切り替え"></button>
+    <button id="shuffleBtn" class="control-btn">シャッフル</button>
+    <button id="resumeQuizBtn" class="control-btn" hidden>続きから<br>再開</button>
+    <button id="openQuizBtn" class="control-btn">クイズ</button>
+  </div>
+</div>
+
+<!-- クイズの設定 -->
+<div id="quizSheet">
+  <div id="quizSheetBox">
+    <button id="quizSheetClose" class="close-btn" aria-label="閉じる">✕</button>
+    <h3>単語クイズ</h3>
+    <div id="savedQuizList"></div>
+    <div class="row-label">クイズの種類</div>
+    <div class="seg" id="formSeg"></div>
+    <div class="row-label">出題する単語</div>
+    <div class="seg" id="scopeSeg"></div>
+    <p id="scopeNote"></p>
+    <div id="dirRow">
+      <div class="row-label">問題 → 答え</div>
+      <div class="seg" id="dirSeg"></div>
+    </div>
+    <div id="kanaRow">
+      <div class="row-label">問題と選択肢のカタカナ</div>
+      <div class="seg" id="kanaSeg"></div>
+    </div>
+    <div class="row-label">問題の数</div>
+    <div class="seg" id="countSeg"></div>
+    <button id="startQuizBtn" class="big-btn">はじめる</button>
+  </div>
+</div>
+
+<!-- 単語クイズ -->
+<div id="quizOverlay" class="full">
+  <div class="full-box">
+    <div class="full-top">
+      <button id="tempQuitBtn">一時離脱</button>
+      <span id="quizModeLabel" class="mode-label"></span>
+      <button id="quitQuizBtn">やめる</button>
+    </div>
+    <div class="bar"><i id="quizBar"></i></div>
+    <div id="quizMeta">
+      <div id="quizProgress" class="progress"></div>
+      <label>🔊自動 <button id="autoPlayBtn" class="toggle"></button></label>
+    </div>
+    <!-- 答えが隠れている間は、ここをタップしても答えが出る -->
+    <div id="quizCard" class="card-area">
+      <div id="quizQuestion"></div>
+      <div id="quizAnswer"></div>
+    </div>
+    <div id="quizSub"><button id="prevBtn">‹ 前へ</button></div>
+    <div id="quizChoices" class="choices"></div>
+    <div class="judge">
+      <button id="showAnswerBtn" class="wide">答えを見る</button>
+      <button id="wrongBtn">不正解だった</button>
+      <button id="rightBtn">正解・次へ</button>
+      <button id="choiceNextBtn" class="wide">次へ</button>
+    </div>
+  </div>
+</div>
+
+<!-- 文字を1つずつ見る画面 -->
+<div id="studyOverlay" class="full">
+  <div class="full-box">
+    <div class="full-top"><span class="mode-label" id="studyTitle"></span><button id="studyQuit">とじる</button></div>
+    <div class="bar"><i id="studyBar"></i></div>
+    <div class="card-area" id="studyCard"></div>
+    <div class="judge">
+      <button id="studyPrev" style="background:#5a5f6b;">‹ 前の文字</button>
+      <button id="studyNext" style="background:var(--blue);">次の文字</button>
+    </div>
+  </div>
+</div>
+
+<!-- 文字クイズ・助詞クイズ -->
+<div id="miniOverlay" class="full">
+  <div class="full-box">
+    <div class="full-top"><span class="mode-label" id="miniTitle"></span><button id="miniQuit">やめる</button></div>
+    <div class="bar"><i id="miniBar"></i></div>
+    <div class="progress" id="miniProgress"></div>
+    <div class="card-area">
+      <div id="miniQuestion"></div>
+      <div id="miniNote" aria-live="polite"></div>
+    </div>
+    <div id="miniChoices" class="choices"></div>
+    <div class="judge" id="miniJudge"></div>
+  </div>
+</div>
+
+<!-- 設定と記録 -->
+<div id="infoOverlay">
+  <div id="infoBox">
+    <button id="infoCloseBtn" class="close-btn" aria-label="閉じる">✕</button>
+    <h3>設定と記録</h3>
+    <div id="studyStats"></div>
+    <div class="setting"><span>韓国語の声<small id="voiceState"></small></span><button id="voiceTestBtn" class="control-btn">🔊 ためす</button></div>
+    <div class="setting"><span>苦手な単語<small>クイズで間違えた単語が、自動で入ります</small></span><button id="weakListBtn" class="control-btn">一覧を見る</button></div>
+    <div class="setting"><span>学習データの控え<small>文字の進み具合・苦手・復習の予定・記録をファイルに残せます</small></span><div class="setting-btns"><button id="exportBtn" class="control-btn">書き出す</button><button id="importBtn" class="control-btn">読み込む</button></div></div>
+    <input id="importFile" type="file" hidden>
+    <div id="backupStatus" role="status"></div>
+    <h4>🔊 音について</h4>
+    <ul>
+      <li>音は、スマホやパソコンに入っている韓国語の読み上げで鳴らしています。ネットがなくても鳴ります。</li>
+      <li>音が出ないときは、消音モードを解除して、音量を上げてください。</li>
+      <li>iPhone は、設定 →「アクセシビリティ」→「読み上げコンテンツ」→「声」→「韓国語」で、もっと自然な声（拡張・プレミアム）を入れられます。</li>
+    </ul>
+    <h4>🔤 カタカナの読みについて</h4>
+    <ul>
+      <li>実際の発音に近いカタカナにしています。書いてある文字と少し違うのは、音がつながるためです。</li>
+      <li>「어」と「오」はどちらも「オ」、「우」と「으」はどちらも「ウ」と書きますが、韓国語では別の音です。🔊 で確かめてください。</li>
+    </ul>
+    <h4>📴 ネットがなくても使う</h4>
+    <ul><li>ネットにつながった状態で一度開けば、あとはネットがなくても開けます。</li></ul>
+  </div>
+</div>
+
+<div id="notice">
+  <div class="notice-box">
+    <div class="notice-icon" id="noticeIcon"></div>
+    <h2 id="noticeTitle"></h2>
+    <p id="noticeText"></p>
+    <div id="noticeBtns"></div>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
 
 <script>
+(() => {
+"use strict";
 
-const data = {
-  common: [
-
-    {jp:"ありがとう", ko:"감사합니다", kana:"カムサハムニダ"},
-    {jp:"はい", ko:"네", kana:"ネ"},
-    {jp:"いいえ", ko:"아니요", kana:"アニヨ"},
+// 単語データ。1語を1行で書く。書き方は README.md を見る
+const originalData = {
+  // 会話
+  talk: [
+    { jp: "こんにちは", ko: "안녕하세요", example: ["안녕하세요? 반가워요."], exampleJp: ["こんにちは。お会いできてうれしいです。"], note: "朝・昼・夜、いつでも使える", basic: true },
+    { jp: "やあ、バイバイ（友達に）", ko: "안녕", example: ["안녕, 내일 봐!"], exampleJp: ["バイバイ、また明日ね！"], note: "会ったときも別れるときも使える。友達や年下だけに" },
+    { jp: "はじめまして", ko: "처음 뵙겠습니다", example: ["처음 뵙겠습니다. 다나카예요."], exampleJp: ["はじめまして。田中です。"], basic: true },
+    { jp: "よろしくお願いします", ko: "잘 부탁드립니다", example: ["앞으로 잘 부탁드립니다."], exampleJp: ["これからよろしくお願いします。"], basic: true },
+    { jp: "会えてうれしいです", ko: "반갑습니다", example: ["만나서 반갑습니다."], exampleJp: ["お会いできてうれしいです。"] },
+    { jp: "ありがとうございます", ko: "감사합니다", example: ["도와주셔서 감사합니다."], exampleJp: ["手伝ってくださって、ありがとうございます。"], note: "だれにでも使える、いちばん無難な「ありがとう」", basic: true },
+    { jp: "ありがとう（やわらかい）", ko: "고마워요", example: ["정말 고마워요."], exampleJp: ["本当にありがとう。"], note: "友達には 고마워" },
+    { jp: "どういたしまして", ko: "천만에요", example: ["천만에요. 또 오세요."], exampleJp: ["どういたしまして。また来てくださいね。"], note: "会話では 아니에요（いえいえ）もよく使う" },
+    { jp: "すみません（謝る）", ko: "죄송합니다", example: ["늦어서 죄송합니다."], exampleJp: ["遅れてすみません。"], basic: true },
+    { jp: "ごめんなさい", ko: "미안해요", example: ["미안해요. 많이 기다렸어요?"], exampleJp: ["ごめんなさい。たくさん待ちましたか？"], note: "友達には 미안해" },
+    { jp: "はい", ko: "네", example: ["네, 맞아요."], exampleJp: ["はい、そうです。"], basic: true },
+    { jp: "いいえ", ko: "아니요", example: ["아니요, 괜찮아요."], exampleJp: ["いいえ、大丈夫です。"], basic: true },
+    { jp: "大丈夫です", ko: "괜찮아요", example: ["저는 괜찮아요."], exampleJp: ["私は大丈夫です。"], note: "「けっこうです」と断るときにも使える", basic: true },
+    { jp: "さようなら（見送るとき）", ko: "안녕히 가세요", example: ["안녕히 가세요. 또 만나요."], exampleJp: ["さようなら。また会いましょう。"], note: "その場を離れる人に言う（直訳：安寧に行ってください）", basic: true },
+    { jp: "さようなら（自分が去るとき）", ko: "안녕히 계세요", example: ["저 먼저 갈게요. 안녕히 계세요."], exampleJp: ["私は先に行きますね。さようなら。"], note: "その場に残る人に言う（直訳：安寧にいてください）", basic: true },
+    { jp: "また会いましょう", ko: "또 만나요", example: ["다음에 또 만나요."], exampleJp: ["今度また会いましょう。"] },
+    { jp: "また明日", ko: "내일 봐요", example: ["그럼 내일 봐요."], exampleJp: ["じゃあ、また明日。"] },
+    { jp: "おやすみなさい", ko: "안녕히 주무세요", example: ["할머니, 안녕히 주무세요."], exampleJp: ["おばあさん、おやすみなさい。"], note: "目上の人に使う" },
+    { jp: "おやすみ（友達に）", ko: "잘 자", example: ["잘 자, 좋은 꿈 꿔."], exampleJp: ["おやすみ、いい夢見てね。"] },
+    { jp: "よく眠れましたか？", ko: "잘 잤어요?", example: ["어제 잘 잤어요?"], exampleJp: ["昨日はよく眠れましたか？"], note: "家族や友達どうしの「おはよう」のかわりにもなる" },
+    { jp: "いただきます", ko: "잘 먹겠습니다", example: ["와, 맛있겠다! 잘 먹겠습니다."], exampleJp: ["わあ、おいしそう！いただきます。"], basic: true },
+    { jp: "ごちそうさまでした", ko: "잘 먹었습니다", example: ["잘 먹었습니다. 정말 맛있었어요."], exampleJp: ["ごちそうさまでした。本当においしかったです。"], basic: true },
+    { jp: "おめでとうございます", ko: "축하해요", example: ["생일 축하해요!"], exampleJp: ["お誕生日おめでとう！"] },
+    { jp: "あけましておめでとうございます", ko: "새해 복 많이 받으세요", example: ["여러분, 새해 복 많이 받으세요!"], exampleJp: ["みなさん、あけましておめでとうございます！"], note: "直訳：新年の福をたくさん受け取ってください" },
+    { jp: "いってらっしゃい", ko: "다녀오세요", example: ["조심해서 다녀오세요."], exampleJp: ["気をつけていってらっしゃい。"] },
+    { jp: "いってきます", ko: "다녀오겠습니다", example: ["학교 다녀오겠습니다."], exampleJp: ["学校に行ってきます。"] },
+    { jp: "ただいま", ko: "다녀왔습니다", example: ["엄마, 다녀왔습니다."], exampleJp: ["お母さん、ただいま。"] },
+    { jp: "元気ですか？", ko: "잘 지내요?", example: ["요즘 잘 지내요?"], exampleJp: ["最近、元気ですか？"], basic: true },
+    { jp: "お元気でしたか？", ko: "잘 지냈어요?", example: ["그동안 잘 지냈어요?"], exampleJp: ["そのあいだ、お元気でしたか？"] },
+    { jp: "久しぶりです", ko: "오랜만이에요", example: ["정말 오랜만이에요."], exampleJp: ["本当に久しぶりですね。"] },
+    { jp: "お疲れさまでした", ko: "수고하셨습니다", example: ["오늘도 수고하셨습니다."], exampleJp: ["今日もお疲れさまでした。"] },
+    { jp: "助けてください、手伝ってください", ko: "도와주세요", example: ["저 좀 도와주세요."], exampleJp: ["ちょっと手伝ってください。"], basic: true },
+    { jp: "わかりました", ko: "알겠습니다", example: ["네, 알겠습니다."], exampleJp: ["はい、わかりました。"], basic: true },
+    { jp: "もう一度言ってください", ko: "다시 한번 말해 주세요", example: ["못 들었어요. 다시 한번 말해 주세요."], exampleJp: ["聞き取れませんでした。もう一度言ってください。"] },
+    { jp: "ゆっくり話してください", ko: "천천히 말해 주세요", example: ["조금만 천천히 말해 주세요."], exampleJp: ["もう少しゆっくり話してください。"], basic: true },
+    { jp: "韓国語がよくわかりません", ko: "한국어를 잘 몰라요", example: ["죄송해요. 한국어를 잘 몰라요."], exampleJp: ["すみません。韓国語がよくわかりません。"] },
+    { jp: "韓国語を勉強しています", ko: "한국어를 공부하고 있어요", example: ["요즘 한국어를 공부하고 있어요."], exampleJp: ["最近、韓国語を勉強しています。"] },
+    { jp: "日本から来ました", ko: "일본에서 왔어요", example: ["저는 일본에서 왔어요."], exampleJp: ["私は日本から来ました。"] },
+    { jp: "私は〜です", ko: "저는 〜예요/이에요", say: "저는 유키예요", kana: "チョヌン 〜エヨ/イエヨ", example: ["저는 유키예요."], exampleJp: ["私はユキです。"], note: "名前の最後にパッチムがなければ 예요、あれば 이에요" },
+    { jp: "お名前は何ですか？", ko: "이름이 뭐예요?", example: ["실례지만 이름이 뭐예요?"], exampleJp: ["失礼ですが、お名前は何ですか？"] },
+    { jp: "何歳ですか？", ko: "몇 살이에요?", example: ["올해 몇 살이에요?"], exampleJp: ["今年で何歳ですか？"] },
+    { jp: "どこに住んでいますか？", ko: "어디에 살아요?", example: ["지금 어디에 살아요?"], exampleJp: ["今どこに住んでいますか？"] },
+    { jp: "お誕生日はいつですか？", ko: "생일이 언제예요?", example: ["유미 씨는 생일이 언제예요?"], exampleJp: ["ユミさんの誕生日はいつですか？"] },
+    { jp: "これは何ですか？", ko: "이게 뭐예요?", example: ["저기요, 이게 뭐예요?"], exampleJp: ["すみません、これは何ですか？"], basic: true },
+    { jp: "何してるの？", ko: "뭐 해?", example: ["지금 뭐 해?"], exampleJp: ["今、何してる？"], note: "友達に使う。ていねいに言うなら 뭐 해요?" },
+    { jp: "どうしたんですか？", ko: "무슨 일이에요?", example: ["왜 울어요? 무슨 일이에요?"], exampleJp: ["なんで泣いているんですか？どうしたんですか？"] },
+    { jp: "本当ですか？", ko: "정말요?", example: ["정말요? 축하해요!"], exampleJp: ["本当ですか？おめでとう！"], basic: true },
+    { jp: "そうです、その通りです", ko: "맞아요", example: ["맞아요. 저도 그렇게 생각해요."], exampleJp: ["そうです。私もそう思います。"], basic: true },
+    { jp: "違います", ko: "아니에요", example: ["아니에요. 제 가방이 아니에요."], exampleJp: ["違います。私のかばんではありません。"] },
+    { jp: "だめです", ko: "안 돼요", example: ["여기서 사진을 찍으면 안 돼요."], exampleJp: ["ここで写真を撮ってはいけません。"] },
+    { jp: "ちょっと待ってください", ko: "잠깐만요", example: ["잠깐만요. 금방 갈게요."], exampleJp: ["ちょっと待ってください。すぐ行きます。"], note: "人の前を通るときの「すみません」にもなる", basic: true },
+    { jp: "すみません（呼びかけ）", ko: "저기요", example: ["저기요, 물 좀 주세요."], exampleJp: ["すみません、お水ください。"], note: "お店の人や、知らない人を呼ぶとき", basic: true },
+    { jp: "はい、どうぞ（渡すとき）", ko: "여기 있어요", example: ["여기 있어요. 맛있게 드세요."], exampleJp: ["はい、どうぞ。おいしく召し上がってください。"] },
+    { jp: "お待たせしました", ko: "오래 기다리셨습니다", example: ["오래 기다리셨습니다. 비빔밥 나왔습니다."], exampleJp: ["お待たせしました。ビビンバです。"] },
+    { jp: "入ってください", ko: "들어오세요", example: ["어서 들어오세요."], exampleJp: ["さあ、入ってください。"] },
+    { jp: "座ってください", ko: "앉으세요", example: ["여기 앉으세요."], exampleJp: ["ここに座ってください。"] },
+    { jp: "私もです", ko: "저도요", example: ["저도요! 저도 고양이를 좋아해요."], exampleJp: ["私もです！私も猫が好きです。"] },
+    { jp: "心配しないでください", ko: "걱정하지 마세요", example: ["걱정하지 마세요. 괜찮을 거예요."], exampleJp: ["心配しないでください。大丈夫ですよ。"] },
+    { jp: "元気出してください", ko: "힘내세요", example: ["힘내세요. 다 잘될 거예요."], exampleJp: ["元気出してください。全部うまくいきますよ。"] },
+    { jp: "気をつけてください", ko: "조심하세요", example: ["차가 와요. 조심하세요."], exampleJp: ["車が来ます。気をつけてください。"] },
+    { jp: "お大事に", ko: "몸조리 잘하세요", example: ["감기 걸렸어요? 몸조리 잘하세요."], exampleJp: ["風邪をひいたんですか？お大事に。"] },
+    { jp: "乾杯", ko: "건배", example: ["자, 다 같이 건배!"], exampleJp: ["さあ、みんなで乾杯！"] },
   ],
-  phrase: [
-    {jp:"元気ですか？", ko:"잘 지내요?", kana:"チャル チネヨ"},
-    {jp:"助けてください", ko:"도와주세요", kana:"トワジュセヨ"},
+  // 動詞
+  verbs: [
+    { jp: "行く", ko: "가다", yo: "가요", example: ["내일 학교에 가요."], exampleJp: ["明日、学校に行きます。"], basic: true },
+    { jp: "来る", ko: "오다", yo: "와요", example: ["친구가 집에 와요."], exampleJp: ["友達が家に来ます。"], basic: true },
+    { jp: "する", ko: "하다", yo: "해요", example: ["주말에 뭐 해요?"], exampleJp: ["週末に何をしますか？"], note: "名詞のあとに付けると「〜する」になる（공부하다＝勉強する）", basic: true },
+    { jp: "食べる", ko: "먹다", yo: "먹어요", example: ["아침에 빵을 먹어요."], exampleJp: ["朝、パンを食べます。"], basic: true },
+    { jp: "飲む", ko: "마시다", yo: "마셔요", example: ["물을 많이 마셔요."], exampleJp: ["水をたくさん飲みます。"], basic: true },
+    { jp: "見る", ko: "보다", yo: "봐요", example: ["집에서 드라마를 봐요."], exampleJp: ["家でドラマを見ます。"], basic: true },
+    { jp: "会う", ko: "만나다", yo: "만나요", example: ["토요일에 친구를 만나요."], exampleJp: ["土曜日に友達に会います。"], note: "「〜に会う」は「〜を会う」の形（〜를/을 만나다）", basic: true },
+    { jp: "ある、いる", ko: "있다", yo: "있어요", neg: "없어요", want: "", example: ["지금 시간 있어요?"], exampleJp: ["今、時間ありますか？"], note: "物にも人にも使える", basic: true },
+    { jp: "ない、いない", ko: "없다", yo: "없어요", neg: "", want: "", example: ["돈이 없어요."], exampleJp: ["お金がありません。"], basic: true },
+    { jp: "買う", ko: "사다", yo: "사요", example: ["시장에서 과일을 사요."], exampleJp: ["市場で果物を買います。"], basic: true },
+    { jp: "読む", ko: "읽다", yo: "읽어요", example: ["매일 책을 읽어요."], exampleJp: ["毎日、本を読みます。"], basic: true },
+    { jp: "書く、使う", ko: "쓰다", yo: "써요", example: ["이름을 여기에 써요."], exampleJp: ["名前をここに書きます。"], basic: true },
+    { jp: "聞く", ko: "듣다", yo: "들어요", example: ["저는 매일 음악을 들어요."], exampleJp: ["私は毎日音楽を聞きます。"], note: "母音の前で ㄷ が ㄹ に変わる", basic: true },
+    { jp: "話す、言う", ko: "말하다", yo: "말해요", example: ["한국어로 말해요."], exampleJp: ["韓国語で話します。"], basic: true },
+    { jp: "寝る", ko: "자다", yo: "자요", example: ["저는 열한 시에 자요."], exampleJp: ["私は11時に寝ます。"], basic: true },
+    { jp: "起きる", ko: "일어나다", yo: "일어나요", example: ["아침 일곱 시에 일어나요."], exampleJp: ["朝7時に起きます。"], basic: true },
+    { jp: "好きだ", ko: "좋아하다", yo: "좋아해요", neg: "안 좋아해요", want: "", example: ["저는 한국 음식을 좋아해요."], exampleJp: ["私は韓国料理が好きです。"], note: "「〜が好き」は「〜を好む」の形（〜를/을 좋아하다）", basic: true },
+    { jp: "嫌いだ", ko: "싫어하다", yo: "싫어해요", neg: "안 싫어해요", want: "", example: ["저는 당근을 싫어해요."], exampleJp: ["私はニンジンが嫌いです。"] },
+    { jp: "勉強する", ko: "공부하다", yo: "공부해요", example: ["도서관에서 공부해요."], exampleJp: ["図書館で勉強します。"], basic: true },
+    { jp: "働く、仕事する", ko: "일하다", yo: "일해요", example: ["은행에서 일해요."], exampleJp: ["銀行で働いています。"], basic: true },
+    { jp: "知っている、わかる", ko: "알다", yo: "알아요", neg: "몰라요", example: ["저도 그 노래를 알아요."], exampleJp: ["私もその歌を知っています。"], basic: true },
+    { jp: "知らない、わからない", ko: "모르다", yo: "몰라요", neg: "", want: "", example: ["저는 길을 몰라요."], exampleJp: ["私は道がわかりません。"], basic: true },
+    { jp: "待つ", ko: "기다리다", yo: "기다려요", example: ["버스를 기다려요."], exampleJp: ["バスを待っています。"], basic: true },
+    { jp: "あげる、くれる", ko: "주다", yo: "줘요", example: ["친구가 선물을 줘요."], exampleJp: ["友達がプレゼントをくれます。"], note: "「あげる」も「くれる」も同じ言葉", basic: true },
+    { jp: "もらう、受け取る", ko: "받다", yo: "받아요", example: ["생일에 선물을 받아요."], exampleJp: ["誕生日にプレゼントをもらいます。"] },
+    { jp: "教える", ko: "가르치다", yo: "가르쳐요", example: ["학교에서 영어를 가르쳐요."], exampleJp: ["学校で英語を教えています。"] },
+    { jp: "習う", ko: "배우다", yo: "배워요", example: ["학원에서 한국어를 배워요."], exampleJp: ["教室で韓国語を習っています。"] },
+    { jp: "乗る", ko: "타다", yo: "타요", example: ["지하철을 타요."], exampleJp: ["地下鉄に乗ります。"], note: "「〜に乗る」は「〜を乗る」の形（〜를/을 타다）" },
+    { jp: "降りる", ko: "내리다", yo: "내려요", example: ["다음 역에서 내려요."], exampleJp: ["次の駅で降ります。"], note: "雨や雪が「降る」にも使う" },
+    { jp: "歩く", ko: "걷다", yo: "걸어요", example: ["공원을 걸어요."], exampleJp: ["公園を歩きます。"], note: "母音の前で ㄷ が ㄹ に変わる" },
+    { jp: "走る", ko: "뛰다", yo: "뛰어요", example: ["늦어서 역까지 뛰어요."], exampleJp: ["遅れたので駅まで走ります。"] },
+    { jp: "座る", ko: "앉다", yo: "앉아요", example: ["의자에 앉아요."], exampleJp: ["椅子に座ります。"] },
+    { jp: "立つ", ko: "서다", yo: "서요", example: ["문 앞에 서 있어요."], exampleJp: ["ドアの前に立っています。"] },
+    { jp: "開ける", ko: "열다", yo: "열어요", example: ["창문을 열어요."], exampleJp: ["窓を開けます。"] },
+    { jp: "閉める", ko: "닫다", yo: "닫아요", example: ["문을 닫아요."], exampleJp: ["ドアを閉めます。"] },
+    { jp: "入る", ko: "들어가다", yo: "들어가요", example: ["방에 들어가요."], exampleJp: ["部屋に入ります。"] },
+    { jp: "出る、出かける", ko: "나가다", yo: "나가요", example: ["밖에 나가요."], exampleJp: ["外に出ます。"] },
+    { jp: "帰る", ko: "돌아가다", yo: "돌아가요", example: ["집에 돌아가요."], exampleJp: ["家に帰ります。"] },
+    { jp: "着く", ko: "도착하다", yo: "도착해요", example: ["열 시에 공항에 도착해요."], exampleJp: ["10時に空港に着きます。"] },
+    { jp: "出発する", ko: "출발하다", yo: "출발해요", example: ["몇 시에 출발해요?"], exampleJp: ["何時に出発しますか？"] },
+    { jp: "始める", ko: "시작하다", yo: "시작해요", example: ["아홉 시에 수업을 시작해요."], exampleJp: ["9時に授業を始めます。"] },
+    { jp: "終わる", ko: "끝나다", yo: "끝나요", want: "", example: ["일이 여섯 시에 끝나요."], exampleJp: ["仕事が6時に終わります。"] },
+    { jp: "作る", ko: "만들다", yo: "만들어요", example: ["김밥을 만들어요."], exampleJp: ["のり巻きを作ります。"] },
+    { jp: "料理する", ko: "요리하다", yo: "요리해요", example: ["주말에는 제가 요리해요."], exampleJp: ["週末は私が料理します。"] },
+    { jp: "掃除する", ko: "청소하다", yo: "청소해요", example: ["방을 청소해요."], exampleJp: ["部屋を掃除します。"] },
+    { jp: "洗う", ko: "씻다", yo: "씻어요", example: ["손을 씻어요."], exampleJp: ["手を洗います。"] },
+    { jp: "着る", ko: "입다", yo: "입어요", example: ["따뜻한 옷을 입어요."], exampleJp: ["暖かい服を着ます。"] },
+    { jp: "脱ぐ", ko: "벗다", yo: "벗어요", example: ["여기서 신발을 벗어요."], exampleJp: ["ここで靴を脱ぎます。"] },
+    { jp: "はく（靴を）", ko: "신다", yo: "신어요", example: ["운동화를 신어요."], exampleJp: ["スニーカーをはきます。"] },
+    { jp: "電話する", ko: "전화하다", yo: "전화해요", example: ["엄마에게 전화해요."], exampleJp: ["お母さんに電話します。"] },
+    { jp: "連絡する", ko: "연락하다", yo: "연락해요", example: ["나중에 연락할게요."], exampleJp: ["あとで連絡しますね。"] },
+    { jp: "送る", ko: "보내다", yo: "보내요", example: ["메시지를 보내요."], exampleJp: ["メッセージを送ります。"] },
+    { jp: "撮る", ko: "찍다", yo: "찍어요", example: ["여기서 사진을 찍어요."], exampleJp: ["ここで写真を撮ります。"] },
+    { jp: "歌う", ko: "노래하다", yo: "노래해요", example: ["노래방에서 노래해요."], exampleJp: ["カラオケで歌います。"] },
+    { jp: "踊る", ko: "춤추다", yo: "춤춰요", neg: "춤 안 춰요", example: ["무대에서 춤춰요."], exampleJp: ["ステージで踊ります。"] },
+    { jp: "遊ぶ", ko: "놀다", yo: "놀아요", example: ["친구하고 놀아요."], exampleJp: ["友達と遊びます。"] },
+    { jp: "休む", ko: "쉬다", yo: "쉬어요", example: ["오늘은 집에서 쉬어요."], exampleJp: ["今日は家で休みます。"] },
+    { jp: "住む、生きる", ko: "살다", yo: "살아요", example: ["저는 도쿄에 살아요."], exampleJp: ["私は東京に住んでいます。"] },
+    { jp: "笑う", ko: "웃다", yo: "웃어요", example: ["아기가 웃어요."], exampleJp: ["赤ちゃんが笑っています。"] },
+    { jp: "泣く", ko: "울다", yo: "울어요", example: ["슬픈 영화를 보면 울어요."], exampleJp: ["悲しい映画を見ると泣きます。"] },
+    { jp: "考える、思う", ko: "생각하다", yo: "생각해요", example: ["저도 그렇게 생각해요."], exampleJp: ["私もそう思います。"] },
+    { jp: "覚える、暗記する", ko: "외우다", yo: "외워요", example: ["매일 단어를 외워요."], exampleJp: ["毎日、単語を覚えます。"] },
+    { jp: "忘れる", ko: "잊어버리다", yo: "잊어버려요", example: ["비밀번호를 잊어버렸어요."], exampleJp: ["パスワードを忘れてしまいました。"] },
+    { jp: "探す、見つける", ko: "찾다", yo: "찾아요", example: ["열쇠를 찾아요."], exampleJp: ["鍵を探しています。"] },
+    { jp: "選ぶ", ko: "고르다", yo: "골라요", example: ["하나만 골라요."], exampleJp: ["1つだけ選びます。"] },
+    { jp: "手伝う、助ける", ko: "돕다", yo: "도와요", example: ["저는 엄마를 도와요."], exampleJp: ["私はお母さんを手伝います。"] },
+    { jp: "信じる", ko: "믿다", yo: "믿어요", example: ["저는 친구를 믿어요."], exampleJp: ["私は友達を信じています。"] },
+    { jp: "愛する", ko: "사랑하다", yo: "사랑해요", example: ["저는 가족을 사랑해요."], exampleJp: ["私は家族を愛しています。"] },
+    { jp: "結婚する", ko: "결혼하다", yo: "결혼해요", example: ["언니가 내년에 결혼해요."], exampleJp: ["姉が来年結婚します。"] },
+    { jp: "旅行する", ko: "여행하다", yo: "여행해요", example: ["혼자 한국을 여행해요."], exampleJp: ["一人で韓国を旅行します。"] },
+    { jp: "運転する", ko: "운전하다", yo: "운전해요", example: ["아빠가 운전해요."], exampleJp: ["お父さんが運転します。"] },
+    { jp: "運動する", ko: "운동하다", yo: "운동해요", example: ["매일 아침 운동해요."], exampleJp: ["毎朝運動します。"] },
+    { jp: "練習する", ko: "연습하다", yo: "연습해요", example: ["매일 피아노를 연습해요."], exampleJp: ["毎日ピアノを練習します。"] },
+    { jp: "準備する", ko: "준비하다", yo: "준비해요", example: ["여행을 준비해요."], exampleJp: ["旅行の準備をします。"] },
+    { jp: "予約する", ko: "예약하다", yo: "예약해요", example: ["호텔을 예약해요."], exampleJp: ["ホテルを予約します。"] },
+    { jp: "注文する", ko: "주문하다", yo: "주문해요", example: ["비빔밥을 주문해요."], exampleJp: ["ビビンバを注文します。"] },
+    { jp: "払う（お金を）", ko: "내다", yo: "내요", example: ["제가 돈을 내요."], exampleJp: ["私がお金を払います。"] },
+    { jp: "かかる（時間が）", ko: "걸리다", yo: "걸려요", want: "", example: ["집에서 한 시간 걸려요."], exampleJp: ["家から1時間かかります。"] },
+    { jp: "なる", ko: "되다", yo: "돼요", example: ["저는 가수가 되고 싶어요."], exampleJp: ["私は歌手になりたいです。"], note: "「〜になる」は「〜がなる」の形（〜가/이 되다）" },
+    { jp: "できる", ko: "할 수 있다", yo: "할 수 있어요", neg: "할 수 없어요", want: "", example: ["저도 할 수 있어요."], exampleJp: ["私もできます。"] },
+    { jp: "生まれる", ko: "태어나다", yo: "태어나요", want: "", example: ["저는 오사카에서 태어났어요."], exampleJp: ["私は大阪で生まれました。"] },
+    { jp: "死ぬ", ko: "죽다", yo: "죽어요", want: "", example: ["배고파 죽겠어요."], exampleJp: ["おなかがすいて死にそうです。"] },
+    { jp: "入れる", ko: "넣다", yo: "넣어요", example: ["커피에 설탕을 넣어요."], exampleJp: ["コーヒーに砂糖を入れます。"] },
+    { jp: "置く", ko: "놓다", yo: "놓아요", example: ["책상 위에 놓아요."], exampleJp: ["机の上に置きます。"] },
+    { jp: "持っていく", ko: "가져가다", yo: "가져가요", example: ["우산을 가져가요."], exampleJp: ["傘を持っていきます。"] },
+    { jp: "持ってくる", ko: "가져오다", yo: "가져와요", example: ["친구가 과자를 가져와요."], exampleJp: ["友達がお菓子を持ってきます。"] },
+    { jp: "売る", ko: "팔다", yo: "팔아요", example: ["여기서 표를 팔아요."], exampleJp: ["ここで切符を売っています。"] },
+    { jp: "借りる", ko: "빌리다", yo: "빌려요", example: ["도서관에서 책을 빌려요."], exampleJp: ["図書館で本を借ります。"] },
+    { jp: "聞いてみる、質問する", ko: "물어보다", yo: "물어봐요", example: ["선생님에게 물어봐요."], exampleJp: ["先生に聞いてみます。"] },
+    { jp: "答える", ko: "대답하다", yo: "대답해요", example: ["질문에 대답해요."], exampleJp: ["質問に答えます。"] },
+    { jp: "似合う", ko: "어울리다", yo: "어울려요", want: "", example: ["그 옷이 잘 어울려요."], exampleJp: ["その服がよく似合います。"] },
+    { jp: "風邪をひく", ko: "감기에 걸리다", yo: "감기에 걸려요", neg: "감기에 안 걸려요", want: "", example: ["감기에 걸렸어요."], exampleJp: ["風邪をひきました。"] },
+    { jp: "応援する", ko: "응원하다", yo: "응원해요", example: ["항상 응원해요!"], exampleJp: ["いつも応援しています！"] },
   ],
-  verb: [
-    {jp:"行く", ko:"가다", kana:"カダ"},
-    {jp:"食べる", ko:"먹다", kana:"モッタ"},
-    {jp:"見る", ko:"보다", kana:"ポダ"},
+  // 名詞
+  nouns: [
+    { jp: "人", ko: "사람", example: ["저 사람은 누구예요?"], exampleJp: ["あの人は誰ですか？"], basic: true },
+    { jp: "友達", ko: "친구", example: ["제 친구예요."], exampleJp: ["私の友達です。"], basic: true },
+    { jp: "家族", ko: "가족", example: ["우리 가족은 네 명이에요."], exampleJp: ["うちの家族は4人です。"], basic: true },
+    { jp: "お母さん、ママ", ko: "엄마", example: ["엄마가 요리를 해요."], exampleJp: ["お母さんが料理をします。"], basic: true },
+    { jp: "母（ていねい）", ko: "어머니", example: ["어머니는 선생님이에요."], exampleJp: ["母は先生です。"] },
+    { jp: "お父さん、パパ", ko: "아빠", example: ["아빠는 회사에 가요."], exampleJp: ["お父さんは会社に行きます。"], basic: true },
+    { jp: "父（ていねい）", ko: "아버지", example: ["아버지는 의사예요."], exampleJp: ["父は医者です。"] },
+    { jp: "お兄さん（女性が男性を呼ぶ）", ko: "오빠", example: ["우리 오빠는 대학생이에요."], exampleJp: ["うちの兄は大学生です。"], note: "血のつながりがなくても、親しい年上の男性に使う" },
+    { jp: "お兄さん（男性が男性を呼ぶ）", ko: "형", example: ["형은 저보다 키가 커요."], exampleJp: ["兄は私より背が高いです。"], note: "血のつながりがなくても、親しい年上の男性に使う" },
+    { jp: "お姉さん（女性が女性を呼ぶ）", ko: "언니", example: ["언니하고 쇼핑을 해요."], exampleJp: ["姉と買い物をします。"], note: "血のつながりがなくても、親しい年上の女性に使う" },
+    { jp: "お姉さん（男性が女性を呼ぶ）", ko: "누나", example: ["누나가 두 명 있어요."], exampleJp: ["姉が2人います。"], note: "血のつながりがなくても、親しい年上の女性に使う" },
+    { jp: "弟", ko: "남동생", example: ["남동생은 고등학생이에요."], exampleJp: ["弟は高校生です。"] },
+    { jp: "妹", ko: "여동생", example: ["여동생이 한 명 있어요."], exampleJp: ["妹が1人います。"] },
+    { jp: "おじいさん", ko: "할아버지", example: ["할아버지는 아주 건강해요."], exampleJp: ["おじいさんはとても元気です。"] },
+    { jp: "おばあさん", ko: "할머니", example: ["할머니 집에 가요."], exampleJp: ["おばあさんの家に行きます。"] },
+    { jp: "夫", ko: "남편", example: ["남편은 요리를 잘해요."], exampleJp: ["夫は料理が上手です。"] },
+    { jp: "妻", ko: "아내", example: ["아내하고 산책해요."], exampleJp: ["妻と散歩します。"] },
+    { jp: "彼氏", ko: "남자 친구", example: ["남자 친구가 있어요?"], exampleJp: ["彼氏はいますか？"] },
+    { jp: "彼女（恋人）", ko: "여자 친구", example: ["여자 친구하고 영화를 봐요."], exampleJp: ["彼女と映画を見ます。"] },
+    { jp: "先輩", ko: "선배", example: ["선배가 밥을 사 줬어요."], exampleJp: ["先輩がご飯をおごってくれました。"] },
+    { jp: "後輩", ko: "후배", example: ["학교 후배를 만났어요."], exampleJp: ["学校の後輩に会いました。"] },
+    { jp: "先生", ko: "선생님", example: ["한국어 선생님이 친절해요."], exampleJp: ["韓国語の先生は親切です。"], basic: true },
+    { jp: "学生", ko: "학생", example: ["저는 학생이에요."], exampleJp: ["私は学生です。"], basic: true },
+    { jp: "会社員", ko: "회사원", example: ["저는 회사원이에요."], exampleJp: ["私は会社員です。"] },
+    { jp: "医者", ko: "의사", example: ["제 꿈은 의사예요."], exampleJp: ["私の夢は医者です。"] },
+    { jp: "子ども", ko: "아이", example: ["아이가 공원에서 놀아요."], exampleJp: ["子どもが公園で遊んでいます。"] },
+    { jp: "赤ちゃん", ko: "아기", example: ["아기가 자요."], exampleJp: ["赤ちゃんが寝ています。"] },
+    { jp: "男の人", ko: "남자", example: ["저 남자는 배우예요."], exampleJp: ["あの男の人は俳優です。"] },
+    { jp: "女の人", ko: "여자", example: ["그 여자는 가수예요."], exampleJp: ["その女の人は歌手です。"] },
+    { jp: "韓国", ko: "한국", example: ["한국에 가고 싶어요."], exampleJp: ["韓国に行きたいです。"], basic: true },
+    { jp: "日本", ko: "일본", example: ["일본에서 왔어요."], exampleJp: ["日本から来ました。"], basic: true },
+    { jp: "韓国語", ko: "한국어", example: ["한국어를 배우고 싶어요."], exampleJp: ["韓国語を習いたいです。"], basic: true },
+    { jp: "日本語", ko: "일본어", example: ["일본어를 할 수 있어요?"], exampleJp: ["日本語ができますか？"] },
+    { jp: "英語", ko: "영어", example: ["영어를 조금 해요."], exampleJp: ["英語が少しできます。"] },
+    { jp: "家", ko: "집", example: ["집에 가요."], exampleJp: ["家に帰ります。"], basic: true },
+    { jp: "部屋", ko: "방", example: ["방이 넓어요."], exampleJp: ["部屋が広いです。"] },
+    { jp: "学校", ko: "학교", example: ["학교에서 친구를 만나요."], exampleJp: ["学校で友達に会います。"], basic: true },
+    { jp: "会社", ko: "회사", example: ["회사까지 지하철로 가요."], exampleJp: ["会社まで地下鉄で行きます。"], basic: true },
+    { jp: "駅", ko: "역", example: ["역이 어디예요?"], exampleJp: ["駅はどこですか？"], basic: true },
+    { jp: "病院", ko: "병원", example: ["병원에 가고 싶어요."], exampleJp: ["病院に行きたいです。"] },
+    { jp: "薬局", ko: "약국", example: ["이 근처에 약국이 있어요?"], exampleJp: ["この近くに薬局はありますか？"] },
+    { jp: "銀行", ko: "은행", example: ["은행은 네 시까지예요."], exampleJp: ["銀行は4時までです。"] },
+    { jp: "コンビニ", ko: "편의점", example: ["편의점에서 물을 사요."], exampleJp: ["コンビニで水を買います。"], basic: true },
+    { jp: "スーパー", ko: "마트", example: ["마트에서 우유를 사요."], exampleJp: ["スーパーで牛乳を買います。"] },
+    { jp: "デパート", ko: "백화점", example: ["백화점에서 쇼핑해요."], exampleJp: ["デパートで買い物します。"] },
+    { jp: "食堂、レストラン", ko: "식당", example: ["그 식당은 맛있어요."], exampleJp: ["あの食堂はおいしいです。"] },
+    { jp: "カフェ", ko: "카페", example: ["카페에서 커피를 마셔요."], exampleJp: ["カフェでコーヒーを飲みます。"] },
+    { jp: "トイレ", ko: "화장실", example: ["화장실이 어디예요?"], exampleJp: ["トイレはどこですか？"], basic: true },
+    { jp: "図書館", ko: "도서관", example: ["도서관에서 책을 읽어요."], exampleJp: ["図書館で本を読みます。"] },
+    { jp: "公園", ko: "공원", example: ["공원에서 산책해요."], exampleJp: ["公園で散歩します。"] },
+    { jp: "空港", ko: "공항", example: ["공항까지 어떻게 가요?"], exampleJp: ["空港までどうやって行きますか？"] },
+    { jp: "ホテル", ko: "호텔", example: ["호텔이 역에서 가까워요."], exampleJp: ["ホテルは駅から近いです。"] },
+    { jp: "市場", ko: "시장", example: ["시장에서 떡볶이를 먹어요."], exampleJp: ["市場でトッポッキを食べます。"] },
+    { jp: "郵便局", ko: "우체국", example: ["우체국이 어디에 있어요?"], exampleJp: ["郵便局はどこにありますか？"] },
+    { jp: "映画館", ko: "영화관", example: ["영화관에서 영화를 봐요."], exampleJp: ["映画館で映画を見ます。"] },
+    { jp: "海", ko: "바다", example: ["바다에 가고 싶어요."], exampleJp: ["海に行きたいです。"] },
+    { jp: "山", ko: "산", example: ["산에 자주 가요."], exampleJp: ["山によく行きます。"] },
+    { jp: "道", ko: "길", example: ["이 길이 맞아요?"], exampleJp: ["この道で合っていますか？"] },
+    { jp: "水", ko: "물", example: ["물 좀 주세요."], exampleJp: ["お水ください。"], basic: true },
+    { jp: "ご飯", ko: "밥", example: ["밥 먹었어요?"], exampleJp: ["ご飯食べましたか？"], note: "밥 먹었어요? は「元気？」のようなあいさつとしても使う", basic: true },
+    { jp: "食べ物、料理", ko: "음식", example: ["한국 음식을 좋아해요."], exampleJp: ["韓国料理が好きです。"], basic: true },
+    { jp: "コーヒー", ko: "커피", example: ["커피 한 잔 주세요."], exampleJp: ["コーヒーを1杯ください。"], basic: true },
+    { jp: "牛乳", ko: "우유", example: ["아침에 우유를 마셔요."], exampleJp: ["朝、牛乳を飲みます。"] },
+    { jp: "ジュース", ko: "주스", example: ["사과 주스를 마셔요."], exampleJp: ["リンゴジュースを飲みます。"] },
+    { jp: "ビール", ko: "맥주", example: ["맥주 두 병 주세요."], exampleJp: ["ビールを2本ください。"] },
+    { jp: "お酒", ko: "술", example: ["저는 술을 못 마셔요."], exampleJp: ["私はお酒が飲めません。"] },
+    { jp: "パン", ko: "빵", example: ["빵을 먹고 싶어요."], exampleJp: ["パンが食べたいです。"] },
+    { jp: "肉", ko: "고기", example: ["고기를 구워요."], exampleJp: ["肉を焼きます。"] },
+    { jp: "牛肉", ko: "소고기", example: ["소고기는 비싸요."], exampleJp: ["牛肉は高いです。"] },
+    { jp: "豚肉", ko: "돼지고기", example: ["돼지고기를 못 먹어요."], exampleJp: ["豚肉が食べられません。"] },
+    { jp: "鶏肉", ko: "닭고기", example: ["닭고기를 좋아해요."], exampleJp: ["鶏肉が好きです。"] },
+    { jp: "魚（食べる魚）", ko: "생선", example: ["생선을 구워요."], exampleJp: ["魚を焼きます。"] },
+    { jp: "野菜", ko: "야채", example: ["야채를 많이 먹어요."], exampleJp: ["野菜をたくさん食べます。"] },
+    { jp: "果物", ko: "과일", example: ["과일이 싸요."], exampleJp: ["果物が安いです。"] },
+    { jp: "りんご", ko: "사과", example: ["사과 세 개 주세요."], exampleJp: ["りんごを3つください。"], note: "「おわび（謝罪）」も同じ 사과" },
+    { jp: "いちご", ko: "딸기", example: ["딸기가 달아요."], exampleJp: ["いちごが甘いです。"] },
+    { jp: "卵", ko: "계란", example: ["계란을 두 개 넣어요."], exampleJp: ["卵を2つ入れます。"] },
+    { jp: "塩", ko: "소금", example: ["소금을 조금 넣어요."], exampleJp: ["塩を少し入れます。"] },
+    { jp: "砂糖", ko: "설탕", example: ["설탕은 필요 없어요."], exampleJp: ["砂糖はいりません。"] },
+    { jp: "キムチ", ko: "김치", example: ["김치 더 주세요."], exampleJp: ["キムチのおかわりをください。"] },
+    { jp: "ビビンバ", ko: "비빔밥", example: ["비빔밥 하나 주세요."], exampleJp: ["ビビンバを1つください。"] },
+    { jp: "のり巻き、キンパ", ko: "김밥", example: ["김밥을 자주 먹어요."], exampleJp: ["のり巻きをよく食べます。"] },
+    { jp: "サムギョプサル", ko: "삼겹살", example: ["삼겹살 이 인분 주세요."], exampleJp: ["サムギョプサルを2人前ください。"] },
+    { jp: "トッポッキ", ko: "떡볶이", example: ["이 떡볶이는 안 매워요."], exampleJp: ["このトッポッキは辛くないです。"] },
+    { jp: "冷麺", ko: "냉면", example: ["여름에는 냉면을 먹어요."], exampleJp: ["夏には冷麺を食べます。"] },
+    { jp: "ラーメン", ko: "라면", example: ["집에서 라면을 먹어요."], exampleJp: ["家でラーメンを食べます。"], note: "韓国で 라면 と言うと、インスタントのこと" },
+    { jp: "チキン", ko: "치킨", example: ["치킨하고 맥주 주세요."], exampleJp: ["チキンとビールをください。"] },
+    { jp: "お菓子", ko: "과자", example: ["이 과자 맛있어요."], exampleJp: ["このお菓子、おいしいです。"] },
+    { jp: "アイスクリーム", ko: "아이스크림", example: ["아이스크림을 먹어요."], exampleJp: ["アイスクリームを食べます。"] },
+    { jp: "お金", ko: "돈", example: ["돈이 없어요."], exampleJp: ["お金がありません。"], basic: true },
+    { jp: "カード", ko: "카드", example: ["카드로 할게요."], exampleJp: ["カードで払います。"] },
+    { jp: "財布", ko: "지갑", example: ["지갑을 찾았어요."], exampleJp: ["財布を見つけました。"] },
+    { jp: "携帯電話", ko: "핸드폰", example: ["핸드폰이 없어요."], exampleJp: ["携帯がありません。"], basic: true },
+    { jp: "かばん", ko: "가방", example: ["가방이 무거워요."], exampleJp: ["かばんが重いです。"], basic: true },
+    { jp: "本", ko: "책", example: ["책을 읽어요."], exampleJp: ["本を読みます。"], basic: true },
+    { jp: "服", ko: "옷", example: ["옷을 사고 싶어요."], exampleJp: ["服を買いたいです。"], basic: true },
+    { jp: "靴", ko: "신발", example: ["신발을 벗어 주세요."], exampleJp: ["靴を脱いでください。"] },
+    { jp: "帽子", ko: "모자", example: ["모자를 써요."], exampleJp: ["帽子をかぶります。"] },
+    { jp: "めがね", ko: "안경", example: ["안경을 써요."], exampleJp: ["めがねをかけます。"] },
+    { jp: "傘", ko: "우산", example: ["우산이 있어요?"], exampleJp: ["傘はありますか？"] },
+    { jp: "時計", ko: "시계", example: ["시계를 봐요."], exampleJp: ["時計を見ます。"] },
+    { jp: "鍵", ko: "열쇠", example: ["열쇠가 없어요."], exampleJp: ["鍵がありません。"] },
+    { jp: "椅子", ko: "의자", example: ["의자에 앉으세요."], exampleJp: ["椅子に座ってください。"] },
+    { jp: "机", ko: "책상", example: ["책상 위에 있어요."], exampleJp: ["机の上にあります。"] },
+    { jp: "ドア", ko: "문", example: ["문을 열어 주세요."], exampleJp: ["ドアを開けてください。"] },
+    { jp: "窓", ko: "창문", example: ["창문을 닫아요."], exampleJp: ["窓を閉めます。"] },
+    { jp: "写真", ko: "사진", example: ["사진을 찍어요."], exampleJp: ["写真を撮ります。"] },
+    { jp: "音楽", ko: "음악", example: ["음악을 들어요."], exampleJp: ["音楽を聞きます。"] },
+    { jp: "歌", ko: "노래", example: ["이 노래 좋아요."], exampleJp: ["この歌、いいですね。"], basic: true },
+    { jp: "映画", ko: "영화", example: ["한국 영화를 봐요."], exampleJp: ["韓国映画を見ます。"] },
+    { jp: "テレビ", ko: "텔레비전", example: ["텔레비전을 봐요."], exampleJp: ["テレビを見ます。"] },
+    { jp: "ゲーム", ko: "게임", example: ["친구하고 게임을 해요."], exampleJp: ["友達とゲームをします。"] },
+    { jp: "パソコン", ko: "컴퓨터", example: ["컴퓨터가 느려요."], exampleJp: ["パソコンが遅いです。"] },
+    { jp: "電話", ko: "전화", example: ["전화를 받아요."], exampleJp: ["電話に出ます。"] },
+    { jp: "名前", ko: "이름", example: ["이름이 뭐예요?"], exampleJp: ["お名前は何ですか？"], basic: true },
+    { jp: "住所", ko: "주소", example: ["주소를 써 주세요."], exampleJp: ["住所を書いてください。"] },
+    { jp: "電話番号", ko: "전화번호", example: ["전화번호가 뭐예요?"], exampleJp: ["電話番号は何ですか？"] },
+    { jp: "誕生日", ko: "생일", example: ["오늘은 제 생일이에요."], exampleJp: ["今日は私の誕生日です。"] },
+    { jp: "プレゼント", ko: "선물", example: ["이건 선물이에요."], exampleJp: ["これはプレゼントです。"] },
+    { jp: "手紙", ko: "편지", example: ["편지를 써요."], exampleJp: ["手紙を書きます。"] },
+    { jp: "車、お茶", ko: "차", example: ["차를 마셔요."], exampleJp: ["お茶を飲みます。"], note: "「車」と「お茶」は同じ 차" },
+    { jp: "自動車", ko: "자동차", example: ["새 자동차를 샀어요."], exampleJp: ["新しい車を買いました。"] },
+    { jp: "バス", ko: "버스", example: ["버스를 타요."], exampleJp: ["バスに乗ります。"] },
+    { jp: "地下鉄", ko: "지하철", example: ["지하철로 가요."], exampleJp: ["地下鉄で行きます。"], basic: true },
+    { jp: "タクシー", ko: "택시", example: ["택시를 타요."], exampleJp: ["タクシーに乗ります。"] },
+    { jp: "列車、電車", ko: "기차", example: ["기차로 부산에 가요."], exampleJp: ["電車で釜山に行きます。"] },
+    { jp: "飛行機", ko: "비행기", example: ["비행기를 타요."], exampleJp: ["飛行機に乗ります。"] },
+    { jp: "切符、チケット", ko: "표", example: ["표를 두 장 주세요."], exampleJp: ["切符を2枚ください。"] },
+    { jp: "頭、髪", ko: "머리", example: ["머리가 아파요."], exampleJp: ["頭が痛いです。"] },
+    { jp: "顔", ko: "얼굴", example: ["얼굴이 작아요."], exampleJp: ["顔が小さいです。"] },
+    { jp: "目、雪", ko: "눈", example: ["눈이 와요."], exampleJp: ["雪が降っています。"], note: "「目」と「雪」は同じ 눈" },
+    { jp: "鼻", ko: "코", example: ["코가 높아요."], exampleJp: ["鼻が高いです。"] },
+    { jp: "口", ko: "입", example: ["입이 커요."], exampleJp: ["口が大きいです。"] },
+    { jp: "耳", ko: "귀", example: ["귀가 아파요."], exampleJp: ["耳が痛いです。"] },
+    { jp: "首、のど", ko: "목", example: ["목이 아파요."], exampleJp: ["のどが痛いです。"] },
+    { jp: "手", ko: "손", example: ["손을 씻어요."], exampleJp: ["手を洗います。"] },
+    { jp: "足", ko: "발", example: ["발이 아파요."], exampleJp: ["足が痛いです。"] },
+    { jp: "脚", ko: "다리", example: ["다리가 길어요."], exampleJp: ["脚が長いです。"], note: "「橋」も同じ 다리" },
+    { jp: "おなか、船、梨", ko: "배", example: ["배가 아파요."], exampleJp: ["おなかが痛いです。"], note: "「おなか」「船」「梨」は同じ 배" },
+    { jp: "体", ko: "몸", example: ["몸이 안 좋아요."], exampleJp: ["体の調子が悪いです。"] },
+    { jp: "風邪", ko: "감기", example: ["감기에 걸렸어요."], exampleJp: ["風邪をひきました。"] },
+    { jp: "薬", ko: "약", example: ["약을 먹어요."], exampleJp: ["薬を飲みます。"], note: "「薬を飲む」は「薬を食べる」と言う" },
+    { jp: "熱", ko: "열", example: ["열이 있어요."], exampleJp: ["熱があります。"] },
+    { jp: "天気", ko: "날씨", example: ["오늘 날씨가 좋아요."], exampleJp: ["今日は天気がいいです。"], basic: true },
+    { jp: "雨", ko: "비", example: ["비가 와요."], exampleJp: ["雨が降っています。"], note: "「雨が降る」は「雨が来る」と言う" },
+    { jp: "風", ko: "바람", example: ["바람이 불어요."], exampleJp: ["風が吹いています。"] },
+    { jp: "空", ko: "하늘", example: ["하늘이 예뻐요."], exampleJp: ["空がきれいです。"] },
+    { jp: "花", ko: "꽃", example: ["꽃을 샀어요."], exampleJp: ["花を買いました。"] },
+    { jp: "木", ko: "나무", example: ["나무가 커요."], exampleJp: ["木が大きいです。"] },
+    { jp: "犬、子犬", ko: "강아지", example: ["강아지를 키워요."], exampleJp: ["犬を飼っています。"] },
+    { jp: "猫", ko: "고양이", example: ["고양이가 귀여워요."], exampleJp: ["猫がかわいいです。"] },
+    { jp: "春", ko: "봄", example: ["봄에 꽃이 피어요."], exampleJp: ["春に花が咲きます。"] },
+    { jp: "夏", ko: "여름", example: ["여름은 더워요."], exampleJp: ["夏は暑いです。"] },
+    { jp: "秋", ko: "가을", example: ["가을을 제일 좋아해요."], exampleJp: ["秋が一番好きです。"] },
+    { jp: "冬", ko: "겨울", example: ["겨울은 추워요."], exampleJp: ["冬は寒いです。"] },
+    { jp: "仕事、用事", ko: "일", example: ["일이 많아요."], exampleJp: ["仕事が多いです。"], basic: true },
+    { jp: "勉強", ko: "공부", example: ["공부는 재미있어요."], exampleJp: ["勉強はおもしろいです。"] },
+    { jp: "授業", ko: "수업", example: ["수업이 아홉 시에 시작해요."], exampleJp: ["授業が9時に始まります。"] },
+    { jp: "宿題", ko: "숙제", example: ["숙제가 많아요."], exampleJp: ["宿題が多いです。"] },
+    { jp: "試験、テスト", ko: "시험", example: ["내일 시험이 있어요."], exampleJp: ["明日テストがあります。"] },
+    { jp: "単語", ko: "단어", example: ["이 단어는 어려워요."], exampleJp: ["この単語は難しいです。"] },
+    { jp: "言葉、話", ko: "말", example: ["그 말이 맞아요."], exampleJp: ["その話は合っています。"] },
+    { jp: "問題", ko: "문제", example: ["문제가 있어요."], exampleJp: ["問題があります。"] },
+    { jp: "約束、予定", ko: "약속", example: ["오늘 약속이 있어요."], exampleJp: ["今日は約束があります。"] },
+    { jp: "趣味", ko: "취미", example: ["취미가 뭐예요?"], exampleJp: ["趣味は何ですか？"] },
+    { jp: "旅行", ko: "여행", example: ["여행을 좋아해요."], exampleJp: ["旅行が好きです。"] },
+    { jp: "気分、機嫌", ko: "기분", example: ["기분이 좋아요."], exampleJp: ["気分がいいです。"] },
+    { jp: "心、気持ち", ko: "마음", example: ["마음이 따뜻해요."], exampleJp: ["心が温かいです。"] },
+    { jp: "夢", ko: "꿈", example: ["꿈을 꿨어요."], exampleJp: ["夢を見ました。"] },
+    { jp: "色", ko: "색", example: ["이 색이 예뻐요."], exampleJp: ["この色がきれいです。"] },
+    { jp: "年齢", ko: "나이", example: ["나이가 어떻게 되세요?"], exampleJp: ["おいくつですか？"] },
   ],
-  
-  
-  noun: [
-{jp:"私", ko:"저", kana:"チョ"},
-{jp:"あなた", ko:"당신", kana:"タンシン"},
-{jp:"彼", ko:"그", kana:"ク"},
-{jp:"彼女", ko:"그녀", kana:"クニョ"},
-{jp:"お兄さん（女性が男性を呼ぶ）", ko:"오빠", kana:"オッパ"},
-{jp:"お兄さん（男性が男性を呼ぶ）", ko:"형", kana:"ヒョン"},
-{jp:"お姉さん（女性が女性を呼ぶ）", ko:"언니", kana:"オンニ"},
-{jp:"お姉さん（男性が女性を呼ぶ）", ko:"누나", kana:"ヌナ"},
-{jp:"弟", ko:"남동생", kana:"ナムドンセン"},
-{jp:"妹", ko:"여동생", kana:"ヨドンセン"},
-{jp:"後輩", ko:"후배", kana:"フベ"},
-{jp:"友達", ko:"친구", kana:"チング"},
-{jp:"先生", ko:"선생님", kana:"ソンセンニム"},
-{jp:"今", ko:"지금", kana:"チグム"},
-{jp:"今日", ko:"오늘", kana:"オヌル"},
-{jp:"明日", ko:"내일", kana:"ネイル"},
-{jp:"昨日", ko:"어제", kana:"オジェ"},
-    {jp:"学校", ko:"학교", kana:"ハッキョ"},
-    {jp:"本", ko:"책", kana:"チェク"},
+  // 形容詞
+  adjectives: [
+    { jp: "大きい", ko: "크다", yo: "커요", example: ["가방이 정말 커요."], exampleJp: ["かばんが本当に大きいです。"], basic: true },
+    { jp: "小さい", ko: "작다", yo: "작아요", example: ["방이 조금 작아요."], exampleJp: ["部屋が少し小さいです。"], basic: true },
+    { jp: "多い", ko: "많다", yo: "많아요", example: ["사람이 정말 많아요."], exampleJp: ["人が本当に多いです。"], basic: true },
+    { jp: "少ない", ko: "적다", yo: "적어요", example: ["손님이 적어요."], exampleJp: ["お客さんが少ないです。"] },
+    { jp: "良い", ko: "좋다", yo: "좋아요", example: ["오늘 날씨가 좋아요."], exampleJp: ["今日は天気がいいです。"], note: "「いいですね！」と賛成するときも 좋아요!", basic: true },
+    { jp: "悪い", ko: "나쁘다", yo: "나빠요", example: ["기분이 나빠요."], exampleJp: ["気分が悪いです。"] },
+    { jp: "いやだ", ko: "싫다", yo: "싫어요", example: ["저는 월요일이 싫어요."], exampleJp: ["私は月曜日がいやです。"] },
+    { jp: "おいしい", ko: "맛있다", yo: "맛있어요", neg: "맛없어요", example: ["이 김치 정말 맛있어요."], exampleJp: ["このキムチ、本当においしいです。"], basic: true },
+    { jp: "まずい", ko: "맛없다", yo: "맛없어요", neg: "", example: ["이 빵은 맛없어요."], exampleJp: ["このパンはまずいです。"] },
+    { jp: "高い（値段が）", ko: "비싸다", yo: "비싸요", example: ["이 옷은 너무 비싸요."], exampleJp: ["この服は高すぎます。"], basic: true },
+    { jp: "安い", ko: "싸다", yo: "싸요", example: ["시장이 더 싸요."], exampleJp: ["市場のほうが安いです。"], basic: true },
+    { jp: "高い（高さが）", ko: "높다", yo: "높아요", example: ["저 산은 아주 높아요."], exampleJp: ["あの山はとても高いです。"] },
+    { jp: "低い", ko: "낮다", yo: "낮아요", example: ["의자가 낮아요."], exampleJp: ["椅子が低いです。"] },
+    { jp: "長い", ko: "길다", yo: "길어요", example: ["머리가 길어요."], exampleJp: ["髪が長いです。"] },
+    { jp: "短い", ko: "짧다", yo: "짧아요", example: ["치마가 짧아요."], exampleJp: ["スカートが短いです。"] },
+    { jp: "暑い", ko: "덥다", yo: "더워요", example: ["오늘은 너무 더워요."], exampleJp: ["今日は暑すぎます。"], basic: true },
+    { jp: "寒い", ko: "춥다", yo: "추워요", example: ["겨울은 추워요."], exampleJp: ["冬は寒いです。"], basic: true },
+    { jp: "熱い", ko: "뜨겁다", yo: "뜨거워요", example: ["커피가 뜨거워요."], exampleJp: ["コーヒーが熱いです。"] },
+    { jp: "冷たい", ko: "차갑다", yo: "차가워요", example: ["물이 차가워요."], exampleJp: ["水が冷たいです。"] },
+    { jp: "暖かい、温かい", ko: "따뜻하다", yo: "따뜻해요", example: ["봄은 따뜻해요."], exampleJp: ["春は暖かいです。"] },
+    { jp: "涼しい", ko: "시원하다", yo: "시원해요", example: ["바람이 시원해요."], exampleJp: ["風が涼しいです。"] },
+    { jp: "おもしろい", ko: "재미있다", yo: "재미있어요", neg: "재미없어요", example: ["이 드라마 재미있어요."], exampleJp: ["このドラマ、おもしろいです。"], basic: true },
+    { jp: "つまらない", ko: "재미없다", yo: "재미없어요", neg: "", example: ["그 영화는 재미없어요."], exampleJp: ["その映画はつまらないです。"] },
+    { jp: "楽しい", ko: "즐겁다", yo: "즐거워요", example: ["여행은 항상 즐거워요."], exampleJp: ["旅行はいつも楽しいです。"] },
+    { jp: "難しい", ko: "어렵다", yo: "어려워요", example: ["한국어 발음이 어려워요."], exampleJp: ["韓国語の発音は難しいです。"], basic: true },
+    { jp: "簡単だ、やさしい", ko: "쉽다", yo: "쉬워요", example: ["이 문제는 쉬워요."], exampleJp: ["この問題は簡単です。"], basic: true },
+    { jp: "きれいだ、かわいい", ko: "예쁘다", yo: "예뻐요", example: ["꽃이 예뻐요."], exampleJp: ["花がきれいです。"], basic: true },
+    { jp: "かわいい", ko: "귀엽다", yo: "귀여워요", example: ["강아지가 귀여워요."], exampleJp: ["子犬がかわいいです。"] },
+    { jp: "かっこいい", ko: "멋있다", yo: "멋있어요", example: ["그 배우는 정말 멋있어요."], exampleJp: ["その俳優は本当にかっこいいです。"] },
+    { jp: "美しい", ko: "아름답다", yo: "아름다워요", example: ["바다가 아름다워요."], exampleJp: ["海が美しいです。"] },
+    { jp: "清潔だ、きれいだ", ko: "깨끗하다", yo: "깨끗해요", example: ["방이 깨끗해요."], exampleJp: ["部屋がきれいです。"] },
+    { jp: "汚い", ko: "더럽다", yo: "더러워요", example: ["신발이 더러워요."], exampleJp: ["靴が汚いです。"] },
+    { jp: "忙しい", ko: "바쁘다", yo: "바빠요", example: ["요즘 너무 바빠요."], exampleJp: ["最近、忙しすぎます。"], basic: true },
+    { jp: "暇だ", ko: "한가하다", yo: "한가해요", example: ["오후에는 한가해요."], exampleJp: ["午後は暇です。"] },
+    { jp: "痛い、具合が悪い", ko: "아프다", yo: "아파요", example: ["머리가 아파요."], exampleJp: ["頭が痛いです。"], basic: true },
+    { jp: "疲れている", ko: "피곤하다", yo: "피곤해요", example: ["오늘은 좀 피곤해요."], exampleJp: ["今日はちょっと疲れています。"], basic: true },
+    { jp: "眠い", ko: "졸리다", yo: "졸려요", example: ["밥을 먹으면 졸려요."], exampleJp: ["ご飯を食べると眠いです。"] },
+    { jp: "おなかがすいた", ko: "배고프다", yo: "배고파요", example: ["너무 배고파요."], exampleJp: ["おなかがすきすぎました。"], basic: true },
+    { jp: "おなかがいっぱいだ", ko: "배부르다", yo: "배불러요", example: ["많이 먹어서 배불러요."], exampleJp: ["たくさん食べておなかがいっぱいです。"] },
+    { jp: "うれしい", ko: "기쁘다", yo: "기뻐요", example: ["만나서 기뻐요."], exampleJp: ["会えてうれしいです。"] },
+    { jp: "悲しい", ko: "슬프다", yo: "슬퍼요", example: ["이 노래는 슬퍼요."], exampleJp: ["この歌は悲しいです。"] },
+    { jp: "幸せだ", ko: "행복하다", yo: "행복해요", example: ["지금 정말 행복해요."], exampleJp: ["今、本当に幸せです。"] },
+    { jp: "怖い", ko: "무섭다", yo: "무서워요", example: ["저는 귀신이 무서워요."], exampleJp: ["私はお化けが怖いです。"] },
+    { jp: "恥ずかしい", ko: "부끄럽다", yo: "부끄러워요", example: ["조금 부끄러워요."], exampleJp: ["少し恥ずかしいです。"] },
+    { jp: "残念だ", ko: "아쉽다", yo: "아쉬워요", example: ["벌써 가요? 아쉬워요."], exampleJp: ["もう行くんですか？残念です。"] },
+    { jp: "辛い", ko: "맵다", yo: "매워요", example: ["떡볶이가 매워요."], exampleJp: ["トッポッキが辛いです。"], basic: true },
+    { jp: "甘い", ko: "달다", yo: "달아요", example: ["이 케이크는 너무 달아요."], exampleJp: ["このケーキは甘すぎます。"] },
+    { jp: "しょっぱい", ko: "짜다", yo: "짜요", example: ["국이 조금 짜요."], exampleJp: ["スープが少ししょっぱいです。"] },
+    { jp: "すっぱい", ko: "시다", yo: "시어요", example: ["레몬은 시어요."], exampleJp: ["レモンはすっぱいです。"] },
+    { jp: "苦い", ko: "쓰다", yo: "써요", example: ["이 약은 써요."], exampleJp: ["この薬は苦いです。"], note: "「書く」の 쓰다 と同じ形" },
+    { jp: "速い", ko: "빠르다", yo: "빨라요", example: ["지하철이 더 빨라요."], exampleJp: ["地下鉄のほうが速いです。"] },
+    { jp: "遅い（スピードが）", ko: "느리다", yo: "느려요", example: ["인터넷이 느려요."], exampleJp: ["ネットが遅いです。"] },
+    { jp: "近い", ko: "가깝다", yo: "가까워요", example: ["역이 가까워요."], exampleJp: ["駅が近いです。"] },
+    { jp: "遠い", ko: "멀다", yo: "멀어요", example: ["여기서 멀어요?"], exampleJp: ["ここから遠いですか？"] },
+    { jp: "広い", ko: "넓다", yo: "넓어요", example: ["공원이 아주 넓어요."], exampleJp: ["公園がとても広いです。"] },
+    { jp: "狭い", ko: "좁다", yo: "좁아요", example: ["길이 좁아요."], exampleJp: ["道が狭いです。"] },
+    { jp: "重い", ko: "무겁다", yo: "무거워요", example: ["가방이 무거워요."], exampleJp: ["かばんが重いです。"] },
+    { jp: "軽い", ko: "가볍다", yo: "가벼워요", example: ["이 컴퓨터는 가벼워요."], exampleJp: ["このパソコンは軽いです。"] },
+    { jp: "明るい", ko: "밝다", yo: "밝아요", example: ["방이 밝아요."], exampleJp: ["部屋が明るいです。"] },
+    { jp: "暗い", ko: "어둡다", yo: "어두워요", example: ["밖이 어두워요."], exampleJp: ["外が暗いです。"] },
+    { jp: "静かだ", ko: "조용하다", yo: "조용해요", example: ["도서관은 조용해요."], exampleJp: ["図書館は静かです。"] },
+    { jp: "うるさい", ko: "시끄럽다", yo: "시끄러워요", example: ["여기는 너무 시끄러워요."], exampleJp: ["ここはうるさすぎます。"] },
+    { jp: "親切だ", ko: "친절하다", yo: "친절해요", example: ["선생님은 친절해요."], exampleJp: ["先生は親切です。"] },
+    { jp: "やさしい（心が）", ko: "착하다", yo: "착해요", example: ["제 동생은 착해요."], exampleJp: ["私の弟はやさしいです。"] },
+    { jp: "若い", ko: "젊다", yo: "젊어요", example: ["사장님이 아주 젊어요."], exampleJp: ["社長がとても若いです。"] },
+    { jp: "有名だ", ko: "유명하다", yo: "유명해요", example: ["이 식당은 유명해요."], exampleJp: ["この食堂は有名です。"] },
+    { jp: "大切だ、重要だ", ko: "중요하다", yo: "중요해요", example: ["건강이 제일 중요해요."], exampleJp: ["健康が一番大切です。"] },
+    { jp: "必要だ", ko: "필요하다", yo: "필요해요", neg: "필요 없어요", example: ["시간이 더 필요해요."], exampleJp: ["時間がもっと必要です。"] },
+    { jp: "同じだ", ko: "같다", yo: "같아요", example: ["우리는 나이가 같아요."], exampleJp: ["私たちは年が同じです。"] },
+    { jp: "違う", ko: "다르다", yo: "달라요", example: ["색이 달라요."], exampleJp: ["色が違います。"] },
+    { jp: "便利だ", ko: "편리하다", yo: "편리해요", example: ["지하철은 편리해요."], exampleJp: ["地下鉄は便利です。"] },
+    { jp: "楽だ", ko: "편하다", yo: "편해요", example: ["이 신발은 편해요."], exampleJp: ["この靴は楽です。"] },
+    { jp: "危ない", ko: "위험하다", yo: "위험해요", example: ["거기는 위험해요."], exampleJp: ["そこは危ないです。"] },
+    { jp: "大丈夫だ", ko: "괜찮다", yo: "괜찮아요", example: ["내일도 괜찮아요?"], exampleJp: ["明日でも大丈夫ですか？"] },
   ],
-  adj: [
-    {jp:"大きい", ko:"크다", kana:"クダ"},
-    {jp:"小さい", ko:"작다", kana:"チャッタ"},
+  // 副詞
+  adverbs: [
+    { jp: "本当に", ko: "정말", example: ["정말 고마워요."], exampleJp: ["本当にありがとう。"], basic: true },
+    { jp: "とても", ko: "아주", example: ["날씨가 아주 좋아요."], exampleJp: ["天気がとてもいいです。"], basic: true },
+    { jp: "すごく、〜すぎる", ko: "너무", example: ["너무 맛있어요!"], exampleJp: ["すごくおいしいです！"], note: "会話では「すごく」の意味でいちばんよく使う", basic: true },
+    { jp: "まじで、本当に", ko: "진짜", example: ["진짜 재미있어요."], exampleJp: ["まじでおもしろいです。"], note: "정말 よりくだけた言い方" },
+    { jp: "たくさん", ko: "많이", example: ["많이 먹었어요."], exampleJp: ["たくさん食べました。"], basic: true },
+    { jp: "少し", ko: "조금", example: ["한국어를 조금 해요."], exampleJp: ["韓国語が少しできます。"], basic: true },
+    { jp: "ちょっと", ko: "좀", example: ["물 좀 주세요."], exampleJp: ["ちょっとお水ください。"], note: "お願いするときに入れるとやわらかくなる" },
+    { jp: "早く、急いで", ko: "빨리", example: ["빨리 오세요."], exampleJp: ["早く来てください。"], basic: true },
+    { jp: "ゆっくり", ko: "천천히", example: ["천천히 드세요."], exampleJp: ["ゆっくり食べてください。"], basic: true },
+    { jp: "一緒に", ko: "같이", example: ["같이 밥 먹어요."], exampleJp: ["一緒にご飯を食べましょう。"], basic: true },
+    { jp: "一人で", ko: "혼자", example: ["혼자 여행을 가요."], exampleJp: ["一人で旅行に行きます。"] },
+    { jp: "よく、上手に", ko: "잘", example: ["노래를 잘해요."], exampleJp: ["歌が上手です。"], basic: true },
+    { jp: "よく、しょっちゅう", ko: "자주", example: ["카페에 자주 가요."], exampleJp: ["カフェによく行きます。"] },
+    { jp: "ときどき", ko: "가끔", example: ["가끔 운동해요."], exampleJp: ["ときどき運動します。"] },
+    { jp: "いつも", ko: "항상", example: ["항상 감사합니다."], exampleJp: ["いつもありがとうございます。"], basic: true },
+    { jp: "ほとんど", ko: "거의", example: ["거의 다 왔어요."], exampleJp: ["ほとんど着きました。"] },
+    { jp: "全部、みんな", ko: "다", example: ["다 먹었어요."], exampleJp: ["全部食べました。"] },
+    { jp: "もっと", ko: "더", example: ["더 주세요."], exampleJp: ["もっとください。"], basic: true },
+    { jp: "一番、最も", ko: "제일", example: ["저는 김밥을 제일 좋아해요."], exampleJp: ["私はのり巻きが一番好きです。"], basic: true },
+    { jp: "もう、すでに", ko: "벌써", example: ["벌써 열 시예요."], exampleJp: ["もう10時です。"] },
+    { jp: "まだ", ko: "아직", example: ["아직 안 먹었어요."], exampleJp: ["まだ食べていません。"], basic: true },
+    { jp: "すぐに", ko: "바로", example: ["바로 갈게요."], exampleJp: ["すぐに行きますね。"] },
+    { jp: "もうすぐ", ko: "곧", example: ["곧 도착해요."], exampleJp: ["もうすぐ着きます。"] },
+    { jp: "さっき", ko: "아까", example: ["아까 밥을 먹었어요."], exampleJp: ["さっきご飯を食べました。"] },
+    { jp: "あとで", ko: "나중에", example: ["나중에 전화할게요."], exampleJp: ["あとで電話しますね。"] },
+    { jp: "また", ko: "또", example: ["또 오세요."], exampleJp: ["また来てください。"] },
+    { jp: "もう一度", ko: "다시", example: ["다시 해 보세요."], exampleJp: ["もう一度やってみてください。"] },
+    { jp: "先に", ko: "먼저", example: ["먼저 드세요."], exampleJp: ["先に食べてください。"] },
+    { jp: "急に、突然", ko: "갑자기", example: ["갑자기 비가 와요."], exampleJp: ["急に雨が降ってきました。"] },
+    { jp: "一生懸命", ko: "열심히", example: ["열심히 공부해요."], exampleJp: ["一生懸命勉強します。"] },
+    { jp: "たぶん", ko: "아마", example: ["아마 집에 있을 거예요."], exampleJp: ["たぶん家にいると思います。"] },
+    { jp: "必ず、ぜひ", ko: "꼭", example: ["꼭 다시 올게요."], exampleJp: ["必ずまた来ます。"] },
+    { jp: "絶対に", ko: "절대", example: ["절대 안 돼요."], exampleJp: ["絶対にだめです。"] },
+    { jp: "やっぱり", ko: "역시", example: ["역시 맛있어요."], exampleJp: ["やっぱりおいしいです。"] },
+    { jp: "特に", ko: "특히", example: ["저는 특히 여름을 좋아해요."], exampleJp: ["私は特に夏が好きです。"] },
+    { jp: "もちろん", ko: "물론", example: ["물론 갈 거예요."], exampleJp: ["もちろん行きます。"] },
+    { jp: "とりあえず", ko: "일단", example: ["일단 먹어 봐요."], exampleJp: ["とりあえず食べてみましょう。"] },
+    { jp: "まったく（〜ない）", ko: "전혀", example: ["전혀 몰라요."], exampleJp: ["まったくわかりません。"] },
+    { jp: "あまり（〜ない）", ko: "별로", example: ["별로 안 매워요."], exampleJp: ["あまり辛くないです。"] },
+    { jp: "早めに（時間が）", ko: "일찍", example: ["오늘은 일찍 일어났어요."], exampleJp: ["今日は早く起きました。"], note: "빨리 は急いで、일찍 は時間が早い" },
+    { jp: "遅く（時間が）", ko: "늦게", example: ["어제 늦게 잤어요."], exampleJp: ["昨日遅く寝ました。"] },
+    { jp: "ずっと", ko: "계속", example: ["비가 계속 와요."], exampleJp: ["雨がずっと降っています。"] },
+    { jp: "直接、自分で", ko: "직접", example: ["제가 직접 만들었어요."], exampleJp: ["私が自分で作りました。"] },
+    { jp: "お互いに", ko: "서로", example: ["우리는 서로 좋아해요."], exampleJp: ["私たちはお互いに好きです。"] },
+    { jp: "最近", ko: "요즘", example: ["요즘 뭐 해요?"], exampleJp: ["最近、何していますか？"] },
+    { jp: "ただ、なんとなく", ko: "그냥", example: ["그냥 전화했어요."], exampleJp: ["なんとなく電話しました。"] },
   ],
-  adv: [
-    {jp:"ゆっくり", ko:"천천히", kana:"チョンチョニ"},
-    {jp:"早く", ko:"빨리", kana:"ッパリ"},
-  ]
+  // 数・時間
+  numbers: [
+    { jp: "1（いち）", ko: "일", example: ["일 층이에요."], exampleJp: ["1階です。"], note: "漢字の数字。お金・日付・分・階・電話番号に使う", basic: true },
+    { jp: "2（に）", ko: "이", example: ["이 번 출구예요."], exampleJp: ["2番出口です。"], basic: true },
+    { jp: "3（さん）", ko: "삼", example: ["삼월이에요."], exampleJp: ["3月です。"], basic: true },
+    { jp: "4（よん、し）", ko: "사", example: ["사 층에 있어요."], exampleJp: ["4階にあります。"], basic: true },
+    { jp: "5（ご）", ko: "오", example: ["오 분 기다려 주세요."], exampleJp: ["5分待ってください。"], basic: true },
+    { jp: "6（ろく）", ko: "육", example: ["육 개월 배웠어요."], exampleJp: ["6か月習いました。"], basic: true },
+    { jp: "7（なな、しち）", ko: "칠", example: ["칠월에 가요."], exampleJp: ["7月に行きます。"], basic: true },
+    { jp: "8（はち）", ko: "팔", example: ["팔월은 더워요."], exampleJp: ["8月は暑いです。"], basic: true },
+    { jp: "9（きゅう、く）", ko: "구", example: ["구 층이에요."], exampleJp: ["9階です。"], basic: true },
+    { jp: "10（じゅう）", ko: "십", example: ["십 분 걸려요."], exampleJp: ["10分かかります。"], basic: true },
+    { jp: "0（ゼロ、れい）", ko: "영", example: ["영 점이에요."], exampleJp: ["0点です。"], note: "電話番号では 공 と読む" },
+    { jp: "100（ひゃく）", ko: "백", example: ["백 원이에요."], exampleJp: ["100ウォンです。"], basic: true },
+    { jp: "1000（せん）", ko: "천", example: ["천 원이에요."], exampleJp: ["1000ウォンです。"], basic: true },
+    { jp: "10000（いちまん）", ko: "만", example: ["만 원이에요."], exampleJp: ["1万ウォンです。"], note: "1万は「일만」ではなく 만 だけ", basic: true },
+    { jp: "1つ（ひとつ）", ko: "하나", example: ["하나 주세요."], exampleJp: ["1つください。"], note: "固有の数字。個数・時刻・年齢に使う。単位の前では 한 になる", basic: true },
+    { jp: "2つ（ふたつ）", ko: "둘", example: ["둘 다 좋아요."], exampleJp: ["2つともいいです。"], note: "単位の前では 두 になる", basic: true },
+    { jp: "3つ（みっつ）", ko: "셋", example: ["하나, 둘, 셋!"], exampleJp: ["いち、に、さん！"], note: "写真を撮るときのかけ声にも使う。単位の前では 세 になる", basic: true },
+    { jp: "4つ（よっつ）", ko: "넷", example: ["우리는 모두 넷이에요."], exampleJp: ["私たちは全部で4人です。"], note: "単位の前では 네 になる", basic: true },
+    { jp: "5つ（いつつ）", ko: "다섯", example: ["다섯 개 있어요."], exampleJp: ["5つあります。"], basic: true },
+    { jp: "6つ（むっつ）", ko: "여섯", example: ["여섯 시에 만나요."], exampleJp: ["6時に会いましょう。"], basic: true },
+    { jp: "7つ（ななつ）", ko: "일곱", example: ["일곱 시에 일어나요."], exampleJp: ["7時に起きます。"], basic: true },
+    { jp: "8つ（やっつ）", ko: "여덟", example: ["여덟 시에 끝나요."], exampleJp: ["8時に終わります。"], basic: true },
+    { jp: "9つ（ここのつ）", ko: "아홉", example: ["아홉 시에 시작해요."], exampleJp: ["9時に始まります。"], basic: true },
+    { jp: "10（とお）", ko: "열", example: ["열 시에 자요."], exampleJp: ["10時に寝ます。"], basic: true },
+    { jp: "20（はたち、固有の数字）", ko: "스물", example: ["스물다섯 살이에요."], exampleJp: ["25歳です。"], note: "単位の前では 스무 になる（스무 살＝20歳）" },
+    { jp: "30（固有の数字）", ko: "서른", example: ["서른 살이에요."], exampleJp: ["30歳です。"] },
+    { jp: "〜個", ko: "개", example: ["사과 세 개 주세요."], exampleJp: ["りんごを3つください。"] },
+    { jp: "〜人、〜名", ko: "명", example: ["두 명이에요."], exampleJp: ["2人です。"] },
+    { jp: "〜歳", ko: "살", example: ["스무 살이에요."], exampleJp: ["20歳です。"] },
+    { jp: "〜杯", ko: "잔", example: ["커피 두 잔 주세요."], exampleJp: ["コーヒーを2杯ください。"] },
+    { jp: "〜枚", ko: "장", example: ["표 세 장 주세요."], exampleJp: ["切符を3枚ください。"] },
+    { jp: "〜本（びん）", ko: "병", example: ["맥주 한 병 주세요."], exampleJp: ["ビールを1本ください。"] },
+    { jp: "〜匹", ko: "마리", example: ["고양이가 두 마리 있어요."], exampleJp: ["猫が2匹います。"] },
+    { jp: "〜回、〜番", ko: "번", example: ["세 번 봤어요."], exampleJp: ["3回見ました。"] },
+    { jp: "〜人前", ko: "인분", example: ["삼겹살 이 인분 주세요."], exampleJp: ["サムギョプサルを2人前ください。"] },
+    { jp: "〜ウォン", ko: "원", example: ["오천 원이에요."], exampleJp: ["5000ウォンです。"] },
+    { jp: "〜階", ko: "층", example: ["화장실은 이 층에 있어요."], exampleJp: ["トイレは2階にあります。"] },
+    { jp: "〜時", ko: "시", example: ["지금 세 시예요."], exampleJp: ["今3時です。"], note: "固有の数字で言う（한 시、두 시、세 시…）" },
+    { jp: "〜分", ko: "분", example: ["세 시 십 분이에요."], exampleJp: ["3時10分です。"], note: "漢字の数字で言う（일 분、이 분…）" },
+    { jp: "半（30分）", ko: "반", example: ["지금 두 시 반이에요."], exampleJp: ["今2時半です。"] },
+    { jp: "〜年", ko: "년", example: ["이천이십칠 년이에요."], exampleJp: ["2027年です。"] },
+    { jp: "〜月", ko: "월", example: ["제 생일은 오월이에요."], exampleJp: ["私の誕生日は5月です。"], note: "6月だけ 유월、10月だけ 시월 と形が変わる" },
+    { jp: "〜日（にち）", ko: "〜일", example: ["오늘은 십오 일이에요."], exampleJp: ["今日は15日です。"] },
+    { jp: "今", ko: "지금", example: ["지금 몇 시예요?"], exampleJp: ["今、何時ですか？"], basic: true },
+    { jp: "今日", ko: "오늘", example: ["오늘은 토요일이에요."], exampleJp: ["今日は土曜日です。"], basic: true },
+    { jp: "明日", ko: "내일", example: ["내일 만나요."], exampleJp: ["明日会いましょう。"], basic: true },
+    { jp: "昨日", ko: "어제", example: ["어제 영화를 봤어요."], exampleJp: ["昨日、映画を見ました。"], basic: true },
+    { jp: "あさって", ko: "모레", example: ["모레 한국에 가요."], exampleJp: ["あさって韓国に行きます。"] },
+    { jp: "おととい", ko: "그저께", example: ["그저께 도착했어요."], exampleJp: ["おととい着きました。"] },
+    { jp: "朝、朝ご飯", ko: "아침", example: ["아침을 안 먹었어요."], exampleJp: ["朝ご飯を食べていません。"], note: "「朝」と「朝ご飯」は同じ 아침", basic: true },
+    { jp: "昼", ko: "낮", example: ["낮에는 더워요."], exampleJp: ["昼は暑いです。"] },
+    { jp: "昼ご飯", ko: "점심", example: ["같이 점심 먹어요."], exampleJp: ["一緒に昼ご飯を食べましょう。"] },
+    { jp: "夕方、夕ご飯", ko: "저녁", example: ["저녁에 만나요."], exampleJp: ["夕方に会いましょう。"], note: "「夕方」と「夕ご飯」は同じ 저녁", basic: true },
+    { jp: "夜", ko: "밤", example: ["밤에 라면을 먹었어요."], exampleJp: ["夜にラーメンを食べました。"], basic: true },
+    { jp: "午前", ko: "오전", example: ["오전 열 시예요."], exampleJp: ["午前10時です。"] },
+    { jp: "午後", ko: "오후", example: ["오후에 시간 있어요?"], exampleJp: ["午後、時間ありますか？"] },
+    { jp: "毎日", ko: "매일", example: ["매일 공부해요."], exampleJp: ["毎日勉強します。"] },
+    { jp: "今週", ko: "이번 주", example: ["이번 주는 바빠요."], exampleJp: ["今週は忙しいです。"] },
+    { jp: "来週", ko: "다음 주", example: ["다음 주에 만나요."], exampleJp: ["来週会いましょう。"] },
+    { jp: "先週", ko: "지난주", example: ["지난주에 한국에 갔어요."], exampleJp: ["先週韓国に行きました。"] },
+    { jp: "今月", ko: "이번 달", example: ["이번 달에 시험이 있어요."], exampleJp: ["今月、試験があります。"] },
+    { jp: "来月", ko: "다음 달", example: ["다음 달에 여행을 가요."], exampleJp: ["来月、旅行に行きます。"] },
+    { jp: "今年", ko: "올해", example: ["올해 한국에 가고 싶어요."], exampleJp: ["今年、韓国に行きたいです。"] },
+    { jp: "来年", ko: "내년", example: ["내년에 결혼해요."], exampleJp: ["来年結婚します。"] },
+    { jp: "去年", ko: "작년", example: ["작년에 한국에 갔어요."], exampleJp: ["去年、韓国に行きました。"] },
+    { jp: "週末", ko: "주말", example: ["주말에 뭐 해요?"], exampleJp: ["週末、何しますか？"] },
+    { jp: "月曜日", ko: "월요일", example: ["월요일은 바빠요."], exampleJp: ["月曜日は忙しいです。"] },
+    { jp: "火曜日", ko: "화요일", example: ["화요일에 만나요."], exampleJp: ["火曜日に会いましょう。"] },
+    { jp: "水曜日", ko: "수요일", example: ["수요일은 쉬어요."], exampleJp: ["水曜日は休みです。"] },
+    { jp: "木曜日", ko: "목요일", example: ["목요일에 시험이 있어요."], exampleJp: ["木曜日に試験があります。"] },
+    { jp: "金曜日", ko: "금요일", example: ["금요일 밤에 만나요."], exampleJp: ["金曜日の夜に会いましょう。"] },
+    { jp: "土曜日", ko: "토요일", example: ["토요일에 뭐 해요?"], exampleJp: ["土曜日、何しますか？"] },
+    { jp: "日曜日", ko: "일요일", example: ["일요일에는 늦게 일어나요."], exampleJp: ["日曜日は遅く起きます。"] },
+    { jp: "時間", ko: "시간", example: ["시간이 없어요."], exampleJp: ["時間がありません。"], basic: true },
+    { jp: "何時", ko: "몇 시", example: ["몇 시에 만나요?"], exampleJp: ["何時に会いますか？"] },
+    { jp: "一日中", ko: "하루 종일", example: ["하루 종일 잤어요."], exampleJp: ["一日中寝ていました。"] },
+  ],
+  // 助詞
+  particles: [
+    { jp: "〜は", ko: "은/는", example: ["저는 학생이에요."], exampleJp: ["私は学生です。"], note: "前の文字にパッチムがあれば 은、なければ 는", basic: true },
+    { jp: "〜が", ko: "이/가", example: ["비가 와요."], exampleJp: ["雨が降っています。"], note: "パッチムがあれば 이、なければ 가", basic: true },
+    { jp: "〜を", ko: "을/를", example: ["커피를 마셔요."], exampleJp: ["コーヒーを飲みます。"], note: "パッチムがあれば 을、なければ 를", basic: true },
+    { jp: "〜も", ko: "도", example: ["저도 가요."], exampleJp: ["私も行きます。"], basic: true },
+    { jp: "〜に（場所・時間）", ko: "에", example: ["집에 있어요."], exampleJp: ["家にいます。"], basic: true },
+    { jp: "〜に（人・動物）", ko: "에게/한테", example: ["친구한테 전화해요."], exampleJp: ["友達に電話します。"], note: "話すときは 한테 のほうが多い" },
+    { jp: "〜で、〜から（場所）", ko: "에서", example: ["카페에서 공부해요."], exampleJp: ["カフェで勉強します。"], basic: true },
+    { jp: "〜から（時間）", ko: "부터", example: ["아홉 시부터 일해요."], exampleJp: ["9時から働きます。"] },
+    { jp: "〜まで", ko: "까지", example: ["서울역까지 가요."], exampleJp: ["ソウル駅まで行きます。"], basic: true },
+    { jp: "〜と", ko: "하고", example: ["친구하고 가요."], exampleJp: ["友達と行きます。"], note: "どんな言葉のあとでも形が変わらないので楽", basic: true },
+    { jp: "〜と（書き言葉）", ko: "와/과", example: ["사과와 우유를 사요."], exampleJp: ["りんごと牛乳を買います。"], note: "パッチムがあれば 과、なければ 와" },
+    { jp: "〜と（親しい会話）", ko: "(이)랑", example: ["엄마랑 쇼핑해요."], exampleJp: ["お母さんと買い物します。"], note: "パッチムがあれば 이랑、なければ 랑" },
+    { jp: "〜で（手段）、〜へ", ko: "(으)로", example: ["지하철로 가요."], exampleJp: ["地下鉄で行きます。"], note: "パッチムがあれば 으로。ただしパッチムが ㄹ のときは 로", basic: true },
+    { jp: "〜の", ko: "의", kana: "エ", example: ["친구의 이름이에요."], exampleJp: ["友達の名前です。"], note: "「エ」と読む。会話ではよく省かれる（친구 이름）" },
+    { jp: "〜より", ko: "보다", example: ["한국은 일본보다 추워요."], exampleJp: ["韓国は日本より寒いです。"] },
+    { jp: "〜だけ", ko: "만", example: ["하나만 주세요."], exampleJp: ["1つだけください。"], basic: true },
+    { jp: "〜しか（ない）", ko: "밖에", example: ["하나밖에 없어요."], exampleJp: ["1つしかありません。"] },
+    { jp: "〜くらい", ko: "정도", example: ["한 시간 정도 걸려요."], exampleJp: ["1時間くらいかかります。"] },
+    { jp: "〜や、〜か", ko: "(이)나", example: ["커피나 차를 마셔요."], exampleJp: ["コーヒーかお茶を飲みます。"] },
+    { jp: "〜みたいに、〜のように", ko: "처럼", example: ["가수처럼 노래해요."], exampleJp: ["歌手のように歌います。"] },
+    { jp: "〜ごとに、毎〜", ko: "마다", example: ["날마다 운동해요."], exampleJp: ["毎日（日ごとに）運動します。"] },
+    { jp: "〜です", ko: "이에요/예요", kana: "イエヨ/エヨ", example: ["저는 일본 사람이에요."], exampleJp: ["私は日本人です。"], note: "パッチムがあれば 이에요、なければ 예요", basic: true },
+    { jp: "〜ではありません", ko: "이/가 아니에요", example: ["저는 학생이 아니에요."], exampleJp: ["私は学生ではありません。"], note: "パッチムがあれば 이、なければ 가", basic: true },
+    { jp: "〜ですが、〜けど", ko: "지만", example: ["비싸지만 맛있어요."], exampleJp: ["高いけどおいしいです。"], note: "動詞・形容詞の最後の「다」を取って付ける" },
+  ],
+  // 代名詞
+  pronouns: [
+    { jp: "私", ko: "저", example: ["저는 유키예요."], exampleJp: ["私はユキです。"], note: "「私が」は 제가 になる", basic: true },
+    { jp: "私、僕、俺（友達に）", ko: "나", example: ["나는 괜찮아."], exampleJp: ["私は大丈夫。"], note: "友達や年下に使う。「私が」は 내가 になる" },
+    { jp: "あなた", ko: "당신", example: ["당신을 사랑해요."], exampleJp: ["あなたを愛しています。"], note: "会話ではほとんど使わず、名前＋씨 で呼ぶ" },
+    { jp: "君、お前", ko: "너", example: ["너도 갈래?"], exampleJp: ["君も行く？"], note: "友達や年下だけに使う" },
+    { jp: "私たち", ko: "우리", example: ["우리 같이 가요."], exampleJp: ["私たち、一緒に行きましょう。"], note: "「うちの〜」の意味でもよく使う（우리 엄마＝うちのお母さん）", basic: true },
+    { jp: "彼", ko: "그", example: ["그는 배우예요."], exampleJp: ["彼は俳優です。"], note: "小説などの書き言葉。会話では 그 사람（その人）と言う" },
+    { jp: "彼女", ko: "그녀", example: ["그녀는 가수예요."], exampleJp: ["彼女は歌手です。"], note: "小説などの書き言葉。会話では 그 사람（その人）と言う" },
+    { jp: "みなさん", ko: "여러분", example: ["여러분, 안녕하세요!"], exampleJp: ["みなさん、こんにちは！"] },
+    { jp: "〜さん", ko: "씨", example: ["민수 씨, 안녕하세요?"], exampleJp: ["ミンスさん、こんにちは。"], note: "下の名前かフルネームに付ける。目上の人には使わない", basic: true },
+    { jp: "私の", ko: "제", example: ["제 이름은 유키예요."], exampleJp: ["私の名前はユキです。"], basic: true },
+    { jp: "私の、俺の（友達に）", ko: "내", example: ["내 친구야."], exampleJp: ["私の友達だよ。"] },
+    { jp: "これ", ko: "이거", example: ["이거 주세요."], exampleJp: ["これください。"], basic: true },
+    { jp: "それ", ko: "그거", example: ["그거 뭐예요?"], exampleJp: ["それは何ですか？"], basic: true },
+    { jp: "あれ", ko: "저거", example: ["저거 보세요."], exampleJp: ["あれを見てください。"], basic: true },
+    { jp: "この〜", ko: "이 〜", example: ["이 사람은 제 친구예요."], exampleJp: ["この人は私の友達です。"] },
+    { jp: "その〜、あの〜（話に出たもの）", ko: "그 〜", example: ["그 노래 알아요?"], exampleJp: ["その歌、知っていますか？"] },
+    { jp: "あの〜（遠くに見えるもの）", ko: "저 〜", example: ["저 건물이 뭐예요?"], exampleJp: ["あの建物は何ですか？"] },
+    { jp: "ここ", ko: "여기", example: ["여기 앉으세요."], exampleJp: ["ここに座ってください。"], basic: true },
+    { jp: "そこ", ko: "거기", example: ["거기에 있어요?"], exampleJp: ["そこにいますか？"], basic: true },
+    { jp: "あそこ", ko: "저기", example: ["저기가 역이에요."], exampleJp: ["あそこが駅です。"], basic: true },
+    { jp: "こちら、こっち", ko: "이쪽", example: ["이쪽으로 오세요."], exampleJp: ["こちらに来てください。"] },
+    { jp: "何", ko: "뭐", example: ["뭐 먹을까요?"], exampleJp: ["何を食べましょうか？"], note: "書き言葉やかしこまった場面では 무엇", basic: true },
+    { jp: "誰", ko: "누구", example: ["누구예요?"], exampleJp: ["誰ですか？"], note: "「誰が」は 누가 になる", basic: true },
+    { jp: "どこ", ko: "어디", example: ["지금 어디예요?"], exampleJp: ["今どこですか？"], basic: true },
+    { jp: "いつ", ko: "언제", example: ["언제 와요?"], exampleJp: ["いつ来ますか？"], basic: true },
+    { jp: "なぜ、どうして", ko: "왜", example: ["왜 안 먹어요?"], exampleJp: ["どうして食べないんですか？"], basic: true },
+    { jp: "どう、どうやって", ko: "어떻게", example: ["어떻게 가요?"], exampleJp: ["どうやって行きますか？"], basic: true },
+    { jp: "いくら", ko: "얼마", example: ["이거 얼마예요?"], exampleJp: ["これ、いくらですか？"], basic: true },
+    { jp: "いくつ、何〜", ko: "몇", example: ["몇 개 있어요?"], exampleJp: ["いくつありますか？"], note: "後ろに単位を付ける（몇 시＝何時、몇 명＝何人）" },
+    { jp: "何の〜、どんな〜", ko: "무슨", example: ["무슨 음식을 좋아해요?"], exampleJp: ["どんな食べ物が好きですか？"] },
+    { jp: "どんな（性質）", ko: "어떤", example: ["어떤 사람이에요?"], exampleJp: ["どんな人ですか？"] },
+    { jp: "どの〜", ko: "어느", example: ["어느 나라에서 왔어요?"], exampleJp: ["どの国から来ましたか？"] },
+  ],
+  // 旅行
+  travel: [
+    { jp: "〜ください", ko: "주세요", example: ["물 주세요."], exampleJp: ["水をください。"], note: "欲しいもののあとに付けるだけ。旅行でいちばん使う", basic: true },
+    { jp: "これください", ko: "이거 주세요", example: ["저기요, 이거 주세요."], exampleJp: ["すみません、これください。"], note: "メニューや商品を指さして使える", basic: true },
+    { jp: "いくらですか？", ko: "얼마예요?", example: ["이거 얼마예요?"], exampleJp: ["これ、いくらですか？"], basic: true },
+    { jp: "トイレはどこですか？", ko: "화장실이 어디예요?", example: ["저기요, 화장실이 어디예요?"], exampleJp: ["すみません、トイレはどこですか？"], basic: true },
+    { jp: "メニューをください", ko: "메뉴판 좀 주세요", example: ["여기 메뉴판 좀 주세요."], exampleJp: ["こちらにメニューをください。"], basic: true },
+    { jp: "お水をください", ko: "물 좀 주세요", example: ["저기요, 물 좀 주세요."], exampleJp: ["すみません、お水をください。"], basic: true },
+    { jp: "お会計お願いします", ko: "계산해 주세요", example: ["여기 계산해 주세요."], exampleJp: ["お会計お願いします。"], basic: true },
+    { jp: "カードは使えますか？", ko: "카드 돼요?", example: ["여기 카드 돼요?"], exampleJp: ["ここはカードが使えますか？"] },
+    { jp: "袋をください", ko: "봉투 주세요", example: ["봉투 하나 주세요."], exampleJp: ["袋を1つください。"] },
+    { jp: "レシートをください", ko: "영수증 주세요", example: ["영수증도 주세요."], exampleJp: ["レシートもください。"] },
+    { jp: "試着してもいいですか？", ko: "입어 봐도 돼요?", example: ["이 옷 입어 봐도 돼요?"], exampleJp: ["この服、試着してもいいですか？"] },
+    { jp: "安くしてください", ko: "좀 깎아 주세요", example: ["너무 비싸요. 좀 깎아 주세요."], exampleJp: ["高すぎます。少し安くしてください。"], note: "市場で使う。デパートやチェーン店では使わない" },
+    { jp: "見ているだけです", ko: "그냥 보는 거예요", example: ["괜찮아요. 그냥 보는 거예요."], exampleJp: ["大丈夫です。見ているだけです。"] },
+    { jp: "ほかの色はありますか？", ko: "다른 색 있어요?", example: ["이거 다른 색 있어요?"], exampleJp: ["これ、ほかの色はありますか？"] },
+    { jp: "もっと大きいのはありますか？", ko: "더 큰 거 있어요?", example: ["조금 더 큰 거 있어요?"], exampleJp: ["もう少し大きいのはありますか？"] },
+    { jp: "これは辛いですか？", ko: "이거 매워요?", example: ["이거 많이 매워요?"], exampleJp: ["これはとても辛いですか？"] },
+    { jp: "辛くしないでください", ko: "안 맵게 해 주세요", example: ["하나는 안 맵게 해 주세요."], exampleJp: ["1つは辛くしないでください。"] },
+    { jp: "おすすめは何ですか？", ko: "뭐가 제일 맛있어요?", example: ["여기는 뭐가 제일 맛있어요?"], exampleJp: ["ここは何が一番おいしいですか？"] },
+    { jp: "もっとください、おかわりください", ko: "더 주세요", example: ["김치 좀 더 주세요."], exampleJp: ["キムチをもう少しください。"], note: "韓国の食堂では、おかずのおかわりは無料のことが多い" },
+    { jp: "持ち帰りできますか？", ko: "포장돼요?", example: ["이거 포장돼요?"], exampleJp: ["これ、持ち帰りできますか？"] },
+    { jp: "ここで食べます", ko: "먹고 갈게요", example: ["여기서 먹고 갈게요."], exampleJp: ["ここで食べていきます。"] },
+    { jp: "2人です", ko: "두 명이에요", example: ["저희는 두 명이에요."], exampleJp: ["私たちは2人です。"] },
+    { jp: "予約しました", ko: "예약했어요", example: ["어제 예약했어요."], exampleJp: ["昨日予約しました。"] },
+    { jp: "席はありますか？", ko: "자리 있어요?", example: ["지금 자리 있어요?"], exampleJp: ["今、席はありますか？"] },
+    { jp: "〜まで行ってください（タクシー）", ko: "〜까지 가 주세요", example: ["서울역까지 가 주세요."], exampleJp: ["ソウル駅まで行ってください。"] },
+    { jp: "ここで降ろしてください", ko: "여기서 내려 주세요", example: ["저기요, 여기서 내려 주세요."], exampleJp: ["すみません、ここで降ろしてください。"] },
+    { jp: "どうやって行きますか？", ko: "어떻게 가요?", example: ["명동까지 어떻게 가요?"], exampleJp: ["明洞までどうやって行きますか？"] },
+    { jp: "地下鉄の駅はどこですか？", ko: "지하철역이 어디예요?", example: ["제일 가까운 지하철역이 어디예요?"], exampleJp: ["一番近い地下鉄の駅はどこですか？"] },
+    { jp: "写真を撮ってください", ko: "사진 좀 찍어 주세요", example: ["저희 사진 좀 찍어 주세요."], exampleJp: ["私たちの写真を撮ってください。"] },
+    { jp: "写真を撮ってもいいですか？", ko: "사진 찍어도 돼요?", example: ["여기서 사진 찍어도 돼요?"], exampleJp: ["ここで写真を撮ってもいいですか？"] },
+    { jp: "日本語はできますか？", ko: "일본어 할 수 있어요?", example: ["혹시 일본어 할 수 있어요?"], exampleJp: ["もしかして日本語はできますか？"] },
+    { jp: "道に迷いました", ko: "길을 잃어버렸어요", example: ["도와주세요. 길을 잃어버렸어요."], exampleJp: ["助けてください。道に迷いました。"] },
+    { jp: "パスポートをなくしました", ko: "여권을 잃어버렸어요", example: ["어제 여권을 잃어버렸어요."], exampleJp: ["昨日パスポートをなくしました。"] },
+    { jp: "助けて！（緊急）", ko: "살려 주세요", example: ["여기요! 살려 주세요!"], exampleJp: ["ここです！助けて！"], note: "命の危険があるとき。ふつうの手伝いは 도와주세요" },
+    { jp: "警察を呼んでください", ko: "경찰을 불러 주세요", example: ["빨리 경찰을 불러 주세요."], exampleJp: ["早く警察を呼んでください。"], note: "韓国の警察は112番、救急は119番" },
+    { jp: "おなかが痛いです", ko: "배가 아파요", example: ["어제부터 배가 아파요."], exampleJp: ["昨日からおなかが痛いです。"] },
+    { jp: "Wi-Fiのパスワードは何ですか？", ko: "와이파이 비밀번호가 뭐예요?", example: ["여기 와이파이 비밀번호가 뭐예요?"], exampleJp: ["ここのWi-Fiのパスワードは何ですか？"] },
+    { jp: "チェックインお願いします", ko: "체크인 부탁드려요", example: ["안녕하세요. 체크인 부탁드려요."], exampleJp: ["こんにちは。チェックインお願いします。"] },
+    { jp: "荷物を預かってもらえますか？", ko: "짐을 맡길 수 있어요?", example: ["세 시까지 짐을 맡길 수 있어요?"], exampleJp: ["3時まで荷物を預かってもらえますか？"] },
+    { jp: "両替", ko: "환전", example: ["어디서 환전해요?"], exampleJp: ["どこで両替しますか？"] },
+    { jp: "パスポート", ko: "여권", example: ["여권 보여 주세요."], exampleJp: ["パスポートを見せてください。"] },
+    { jp: "交通カード", ko: "교통카드", example: ["교통카드 하나 주세요."], exampleJp: ["交通カードを1枚ください。"] },
+    { jp: "おみやげ", ko: "기념품", example: ["기념품을 사고 싶어요."], exampleJp: ["おみやげを買いたいです。"] },
+    { jp: "入口", ko: "입구", example: ["입구가 어디예요?"], exampleJp: ["入口はどこですか？"] },
+    { jp: "出口", ko: "출구", example: ["삼 번 출구로 나가세요."], exampleJp: ["3番出口から出てください。"] },
+    { jp: "右", ko: "오른쪽", example: ["오른쪽으로 가세요."], exampleJp: ["右に行ってください。"], basic: true },
+    { jp: "左", ko: "왼쪽", example: ["왼쪽에 있어요."], exampleJp: ["左にあります。"], basic: true },
+    { jp: "まっすぐ", ko: "쭉", example: ["쭉 가세요."], exampleJp: ["まっすぐ行ってください。"] },
+    { jp: "前", ko: "앞", example: ["역 앞에서 만나요."], exampleJp: ["駅の前で会いましょう。"] },
+    { jp: "後ろ", ko: "뒤", example: ["뒤에 있어요."], exampleJp: ["後ろにあります。"] },
+    { jp: "横、となり", ko: "옆", example: ["은행 옆에 있어요."], exampleJp: ["銀行のとなりにあります。"] },
+    { jp: "上", ko: "위", example: ["책상 위에 있어요."], exampleJp: ["机の上にあります。"] },
+    { jp: "下", ko: "아래", example: ["아래로 내려가세요."], exampleJp: ["下に降りてください。"] },
+    { jp: "近く", ko: "근처", example: ["이 근처에 카페 있어요?"], exampleJp: ["この近くにカフェはありますか？"] },
+    { jp: "いらっしゃいませ", ko: "어서 오세요", example: ["어서 오세요. 몇 분이세요?"], exampleJp: ["いらっしゃいませ。何名様ですか？"], note: "お店で言われる言葉" },
+    { jp: "袋はいりますか？", ko: "봉투 필요하세요?", example: ["손님, 봉투 필요하세요?"], exampleJp: ["お客様、袋はいりますか？"], note: "お店で言われる言葉。いらなければ 아니요, 괜찮아요" },
+  ],
+  // ドラマ
+  drama: [
+    { jp: "やばい、すごい", ko: "대박", example: ["대박! 진짜 예뻐요."], exampleJp: ["やばい！本当にきれい。"] },
+    { jp: "まじで？", ko: "진짜?", example: ["진짜? 거짓말!"], exampleJp: ["まじで？うそ！"] },
+    { jp: "えっ…（あきれ・驚き）", ko: "헐", example: ["헐, 벌써 끝났어?"], exampleJp: ["えっ、もう終わったの？"], note: "友達どうしで使うくだけた言葉" },
+    { jp: "うそ", ko: "거짓말", example: ["거짓말하지 마."], exampleJp: ["うそつかないで。"] },
+    { jp: "ありえない", ko: "말도 안 돼", example: ["말도 안 돼! 진짜야?"], exampleJp: ["ありえない！本当なの？"] },
+    { jp: "最高", ko: "최고", example: ["우리 엄마가 최고예요."], exampleJp: ["うちのお母さんが最高です。"] },
+    { jp: "すごい、最高（くだけた言葉）", ko: "짱", example: ["이 노래 진짜 짱이야."], exampleJp: ["この歌、まじで最高。"] },
+    { jp: "ファイト、がんばれ", ko: "파이팅", example: ["오늘도 파이팅!"], exampleJp: ["今日もファイト！"], note: "화이팅 とも書く" },
+    { jp: "愛してる", ko: "사랑해", example: ["엄마, 사랑해."], exampleJp: ["お母さん、愛してる。"] },
+    { jp: "会いたい", ko: "보고 싶어", example: ["너무 보고 싶어."], exampleJp: ["すごく会いたい。"] },
+    { jp: "好きだよ", ko: "좋아해", example: ["나 너 좋아해."], exampleJp: ["私、君のことが好き。"] },
+    { jp: "お願いだから", ko: "제발", example: ["제발 가지 마."], exampleJp: ["お願いだから行かないで。"] },
+    { jp: "早く早く", ko: "빨리빨리", example: ["빨리빨리 가자!"], exampleJp: ["早く早く、行こう！"] },
+    { jp: "どうしよう", ko: "어떡해", example: ["어떡해! 지갑이 없어."], exampleJp: ["どうしよう！財布がない。"] },
+    { jp: "行こう", ko: "가자", example: ["우리 같이 가자."], exampleJp: ["一緒に行こう。"] },
+    { jp: "行かないで", ko: "가지 마", example: ["오늘은 가지 마."], exampleJp: ["今日は行かないで。"] },
+    { jp: "やめて、しないで", ko: "하지 마", example: ["야, 하지 마!"], exampleJp: ["ちょっと、やめて！"] },
+    { jp: "待って", ko: "잠깐만", example: ["잠깐만! 같이 가."], exampleJp: ["待って！一緒に行こう。"] },
+    { jp: "わかった", ko: "알았어", example: ["알았어, 금방 갈게."], exampleJp: ["わかった、すぐ行くね。"] },
+    { jp: "いやだ", ko: "싫어", example: ["싫어! 안 가."], exampleJp: ["いやだ！行かない。"] },
+    { jp: "なんで？", ko: "왜?", example: ["왜? 무슨 일 있어?"], exampleJp: ["なんで？何かあったの？"] },
+    { jp: "あたりまえだよ", ko: "당연하지", example: ["당연하지! 우리 친구잖아."], exampleJp: ["あたりまえだよ！友達じゃん。"] },
+    { jp: "大丈夫？", ko: "괜찮아?", example: ["많이 아파? 괜찮아?"], exampleJp: ["すごく痛い？大丈夫？"] },
+    { jp: "心配しないで", ko: "걱정하지 마", example: ["괜찮아. 걱정하지 마."], exampleJp: ["大丈夫。心配しないで。"] },
+    { jp: "うらやましい", ko: "부러워", example: ["콘서트 갔어? 진짜 부러워."], exampleJp: ["コンサート行ったの？本当にうらやましい。"] },
+    { jp: "かっこいい！", ko: "멋있어", example: ["우리 오빠 너무 멋있어!"], exampleJp: ["うちのオッパ、かっこよすぎ！"] },
+    { jp: "かわいい！", ko: "귀여워", example: ["아, 너무 귀여워!"], exampleJp: ["ああ、かわいすぎ！"] },
+    { jp: "イケメンですね", ko: "잘생겼어요", example: ["그 배우 진짜 잘생겼어요."], exampleJp: ["あの俳優、本当にイケメンです。"] },
+    { jp: "おい、ねえ", ko: "야", example: ["야, 빨리 와!"], exampleJp: ["おい、早く来い！"], note: "友達や年下だけに使う。知らない人に言うと失礼" },
+    { jp: "あのさ", ko: "있잖아", example: ["있잖아, 나 할 말 있어."], exampleJp: ["あのさ、話があるんだけど。"] },
+    { jp: "おじさん", ko: "아저씨", example: ["아저씨, 이거 얼마예요?"], exampleJp: ["おじさん、これいくらですか？"] },
+    { jp: "おばさん", ko: "아줌마", example: ["옆집 아줌마가 친절해요."], exampleJp: ["となりのおばさんは親切です。"], note: "面と向かって呼ぶと失礼になることがある。お店では 사장님 や 이모 が無難" },
+    { jp: "俳優", ko: "배우", example: ["그 배우 이름이 뭐예요?"], exampleJp: ["あの俳優の名前は何ですか？"] },
+    { jp: "歌手", ko: "가수", example: ["제일 좋아하는 가수가 누구예요?"], exampleJp: ["一番好きな歌手は誰ですか？"] },
+    { jp: "アイドル", ko: "아이돌", example: ["아이돌 노래를 자주 들어요."], exampleJp: ["アイドルの歌をよく聞きます。"] },
+    { jp: "ファン", ko: "팬", example: ["저는 오래된 팬이에요."], exampleJp: ["私は昔からのファンです。"] },
+    { jp: "いちばんの推し", ko: "최애", example: ["최애가 누구예요?"], exampleJp: ["一番の推しは誰ですか？"], note: "漢字で書くと「最愛」" },
+    { jp: "推し活を始めること、沼落ち", ko: "입덕", example: ["이 영상 보고 입덕했어요."], exampleJp: ["この動画を見て沼に落ちました。"] },
+    { jp: "メンバー", ko: "멤버", example: ["멤버가 일곱 명이에요."], exampleJp: ["メンバーが7人です。"] },
+    { jp: "リーダー", ko: "리더", example: ["리더가 노래를 잘해요."], exampleJp: ["リーダーは歌が上手です。"] },
+    { jp: "末っ子、最年少メンバー", ko: "막내", example: ["제가 막내예요."], exampleJp: ["私が末っ子です。"] },
+    { jp: "コンサート", ko: "콘서트", example: ["내일 콘서트에 가요."], exampleJp: ["明日コンサートに行きます。"] },
+    { jp: "ペンライト", ko: "응원봉", example: ["응원봉을 샀어요."], exampleJp: ["ペンライトを買いました。"] },
+    { jp: "サイン", ko: "사인", example: ["사인해 주세요!"], exampleJp: ["サインしてください！"] },
+    { jp: "カムバック（新曲で活動すること）", ko: "컴백", example: ["다음 달에 컴백해요."], exampleJp: ["来月カムバックします。"] },
+    { jp: "新曲", ko: "신곡", example: ["신곡 들었어요?"], exampleJp: ["新曲、聞きましたか？"] },
+    { jp: "歌詞", ko: "가사", example: ["가사가 정말 좋아요."], exampleJp: ["歌詞が本当にいいです。"] },
+    { jp: "生放送、ライブ配信", ko: "생방송", example: ["오늘 밤에 생방송이 있어요."], exampleJp: ["今夜、生放送があります。"] },
+    { jp: "ドラマ", ko: "드라마", example: ["이 드라마 봤어요?"], exampleJp: ["このドラマ、見ましたか？"] },
+    { jp: "主人公、主演", ko: "주인공", example: ["주인공이 너무 예뻐요."], exampleJp: ["主人公がきれいすぎます。"] },
+    { jp: "初恋", ko: "첫사랑", example: ["너는 내 첫사랑이야."], exampleJp: ["君は私の初恋だよ。"] },
+    { jp: "告白", ko: "고백", example: ["오늘 고백할 거예요."], exampleJp: ["今日告白するつもりです。"] },
+    { jp: "運命", ko: "운명", example: ["이건 운명이에요."], exampleJp: ["これは運命です。"] },
+    { jp: "デート", ko: "데이트", example: ["주말에 데이트해요."], exampleJp: ["週末にデートします。"] },
+    { jp: "社長", ko: "사장님", example: ["사장님은 지금 안 계세요."], exampleJp: ["社長は今いらっしゃいません。"], note: "お店の人への呼びかけにも使える" },
+    { jp: "財閥", ko: "재벌", example: ["그 남자는 재벌이에요."], exampleJp: ["その男は財閥です。"] },
+  ],
+  // 接続詞
+  conjunctions: [
+    { jp: "そして、それと", ko: "그리고", example: ["커피 주세요. 그리고 물도 주세요."], exampleJp: ["コーヒーください。それとお水もください。"], basic: true },
+    { jp: "でも、しかし", ko: "하지만", example: ["비싸요. 하지만 맛있어요."], exampleJp: ["高いです。でもおいしいです。"], basic: true },
+    { jp: "でも、ところで", ko: "그런데", example: ["그런데 지금 몇 시예요?"], exampleJp: ["ところで、今何時ですか？"], note: "話すときは縮めて 근데 と言うことが多い" },
+    { jp: "だから、それで", ko: "그래서", example: ["배고파요. 그래서 라면을 먹어요."], exampleJp: ["おなかがすきました。だからラーメンを食べます。"], basic: true },
+    { jp: "だから（〜してください）", ko: "그러니까", example: ["비가 와요. 그러니까 우산을 가져가세요."], exampleJp: ["雨が降っています。だから傘を持っていってください。"], note: "後ろに「〜してください」「〜しよう」が来るときに使う" },
+    { jp: "それなら、じゃあ", ko: "그럼", example: ["그럼 내일 만나요."], exampleJp: ["じゃあ、明日会いましょう。"] },
+    { jp: "それでも", ko: "그래도", example: ["힘들어요. 그래도 재미있어요."], exampleJp: ["大変です。それでも楽しいです。"] },
+    { jp: "または", ko: "또는", example: ["커피 또는 차를 드려요."], exampleJp: ["コーヒーまたはお茶を差し上げます。"] },
+    { jp: "それとも、じゃなければ", ko: "아니면", example: ["커피 마실래요? 아니면 차 마실래요?"], exampleJp: ["コーヒー飲みますか？それともお茶飲みますか？"] },
+    { jp: "なぜなら", ko: "왜냐하면", example: ["왜냐하면 시간이 없어요."], exampleJp: ["なぜなら時間がないからです。"] },
+    { jp: "例えば", ko: "예를 들어", example: ["예를 들어 김치나 불고기를 좋아해요."], exampleJp: ["例えばキムチやプルコギが好きです。"] },
+    { jp: "その次に、それから", ko: "그다음에", example: ["밥을 먹고 그다음에 커피를 마셔요."], exampleJp: ["ご飯を食べて、それからコーヒーを飲みます。"] },
+    { jp: "しかも、そのうえ", ko: "게다가", example: ["싸요. 게다가 맛있어요."], exampleJp: ["安いです。しかもおいしいです。"] },
+    { jp: "もし", ko: "만약", example: ["만약 비가 오면 집에 있을 거예요."], exampleJp: ["もし雨が降ったら、家にいます。"] },
+    { jp: "とにかく", ko: "아무튼", example: ["아무튼 내일 봐요."], exampleJp: ["とにかく、明日会いましょう。"] },
+    { jp: "さあ、それでは", ko: "자", example: ["자, 시작해요!"], exampleJp: ["さあ、始めましょう！"] },
+    { jp: "ええと、あの", ko: "저기", example: ["저기, 질문이 있어요."], exampleJp: ["あの、質問があります。"] },
+  ],
 };
 
-let current = "common";
+  // --- ハングル → カタカナ（実際の発音に近い読み）。発音の変化（連音化・鼻音化など）も計算する ---
+  // 規則どおりに読まない単語だけ、発音どおりのつづりをここに書いておく
+  const PRON_FIX = [
+    [/맛없/g, "마덦"], [/물고기/g, "물꼬기"], [/닭고기/g, "닥꼬기"], [/비빔밥/g, "비빔빱"], [/김밥/g, "김빱"],
+    [/한자/g, "한짜"], [/글자/g, "글짜"], [/인기/g, "인끼"], [/여권/g, "여꿘"], [/문법/g, "문뻡"], [/신다/g, "신따"], [/신고 싶/g, "신꼬 싶"],
+    [/절대/g, "절때"], [/일단/g, "일딴"], [/스물다섯/g, "스물따섯"], [/일주일/g, "일쭈일"], [/(지하철|서울)역/g, "$1력"], [/무슨 일/g, "무슨 닐"],
+    [/([가-힣])예요/g, "$1에요"], [/친구의/g, "친구에"]
+  ];
+  const HANGUL_L = [..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"];
+  const HANGUL_V = [..."ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"];
+  const HANGUL_T = ["", ..."ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ"];
+  // 母音の列ごとのカタカナ：ア ヤ ウォ以外はほぼ「ア ヤ オ ヨ ウ ユ イ エ イェ ワ ウェ ウォ ウィ」の13種類にまとめられる
+  const VOWEL_COL = { ㅏ: 0, ㅑ: 1, ㅓ: 2, ㅗ: 2, ㅕ: 3, ㅛ: 3, ㅜ: 4, ㅡ: 4, ㅠ: 5, ㅣ: 6, ㅐ: 7, ㅔ: 7, ㅒ: 8, ㅖ: 8, ㅘ: 9, ㅙ: 10, ㅚ: 10, ㅞ: 10, ㅝ: 11, ㅟ: 12, ㅢ: 6 };
+  const KANA_ROWS = {
+    "": "ア ヤ オ ヨ ウ ユ イ エ イェ ワ ウェ ウォ ウィ",
+    k: "カ キャ コ キョ ク キュ キ ケ ケ クァ クェ クォ クィ", g: "ガ ギャ ゴ ギョ グ ギュ ギ ゲ ゲ グァ グェ グォ グィ",
+    n: "ナ ニャ ノ ニョ ヌ ニュ ニ ネ ネ ヌァ ヌェ ヌォ ヌィ",
+    t: "タ ティャ ト ティョ トゥ テュ ティ テ テ トァ トェ トゥォ トゥィ", d: "ダ ディャ ド ディョ ドゥ デュ ディ デ デ ドァ ドェ ドゥォ ドゥィ",
+    r: "ラ リャ ロ リョ ル リュ リ レ レ ルァ ルェ ルォ ルィ", m: "マ ミャ モ ミョ ム ミュ ミ メ メ ムァ ムェ ムォ ムィ",
+    p: "パ ピャ ポ ピョ プ ピュ ピ ペ ペ ポァ プェ プォ プィ", b: "バ ビャ ボ ビョ ブ ビュ ビ ベ ベ ボァ ブェ ブォ ブィ",
+    s: "サ シャ ソ ショ ス シュ シ セ シェ スァ スェ スォ シュィ",
+    c: "チャ チャ チョ チョ チュ チュ チ チェ チェ チュァ チェ チュォ チュィ", j: "ジャ ジャ ジョ ジョ ジュ ジュ ジ ジェ ジェ ジュァ ジェ ジュォ ジュィ",
+    h: "ハ ヒャ ホ ヒョ フ ヒュ ヒ ヘ ヘ ファ フェ フォ フィ"
+  };
+  for (const row in KANA_ROWS) KANA_ROWS[row] = KANA_ROWS[row].split(" ");
+  const L_ROW = { ㄱ: "k", ㄲ: "k", ㅋ: "k", ㄴ: "n", ㄷ: "t", ㄸ: "t", ㅌ: "t", ㄹ: "r", ㅁ: "m", ㅂ: "p", ㅃ: "p", ㅍ: "p", ㅅ: "s", ㅆ: "s", ㅇ: "", ㅈ: "c", ㅉ: "c", ㅊ: "c", ㅎ: "h" };
+  const VOICED = { k: "g", t: "d", p: "b", c: "j" };
+  const TENSE = { ㄱ: "ㄲ", ㄷ: "ㄸ", ㅂ: "ㅃ", ㅅ: "ㅆ", ㅈ: "ㅉ" };
+  const ASPIRATE = { ㄱ: "ㅋ", ㄷ: "ㅌ", ㅂ: "ㅍ", ㅈ: "ㅊ" };
+  // パッチムを [残る音, 次に移る音] に分ける
+  const T_SPLIT = { ㄳ: "ㄱㅅ", ㄵ: "ㄴㅈ", ㄶ: "ㄴㅎ", ㄺ: "ㄹㄱ", ㄻ: "ㄹㅁ", ㄼ: "ㄹㅂ", ㄽ: "ㄹㅅ", ㄾ: "ㄹㅌ", ㄿ: "ㄹㅍ", ㅀ: "ㄹㅎ", ㅄ: "ㅂㅅ" };
+  // 音の終わりとしての7つの音
+  const T_SOUND = { ㄱ: "ㄱ", ㄲ: "ㄱ", ㅋ: "ㄱ", ㄳ: "ㄱ", ㄺ: "ㄱ", ㄴ: "ㄴ", ㄵ: "ㄴ", ㄶ: "ㄴ", ㄷ: "ㄷ", ㅌ: "ㄷ", ㅅ: "ㄷ", ㅆ: "ㄷ", ㅈ: "ㄷ", ㅊ: "ㄷ", ㅎ: "ㄷ", ㄹ: "ㄹ", ㄼ: "ㄹ", ㄽ: "ㄹ", ㄾ: "ㄹ", ㅀ: "ㄹ", ㅁ: "ㅁ", ㄻ: "ㅁ", ㅂ: "ㅂ", ㅍ: "ㅂ", ㅄ: "ㅂ", ㄿ: "ㅂ", ㅇ: "ㅇ" };
+  const T_KANA = { "": "", ㄱ: "ク", ㄴ: "ン", ㄷ: "ッ", ㄹ: "ル", ㅁ: "ム", ㅂ: "プ", ㅇ: "ン" };
 
-function render() {
-  const list = document.getElementById("list");
-  list.innerHTML = "";
+  function splitHangul(ch) {
+    const n = ch.charCodeAt(0) - 0xac00;
+    if (n < 0 || n > 11171) return null;
+    return { L: HANGUL_L[Math.floor(n / 588)], V: HANGUL_V[Math.floor(n / 28) % 21], T: HANGUL_T[n % 28] };
+  }
 
-  data[current].forEach(item => {
-    const div = document.createElement("div");
-    div.className = "word";
+  // つながって読む1まとまり（単語）を、発音どおりの音に直してからカタカナにする
+  function wordToKana(word) {
+    const s = [...word].map(splitHangul);
+    for (let i = 0; i < s.length; i++) {
+      const a = s[i], b = s[i + 1];
+      if (a.V === "ㅢ" && (i > 0 || a.L !== "ㅇ")) a.V = "ㅣ"; // 語中の 의・희 は「イ」「ヒ」
+      else if (a.V === "ㅢ") a.ui = true;
+      if (!a.T) continue;
+      if (!b) { a.T = T_SOUND[a.T]; continue; }
+      const [keep, move] = T_SPLIT[a.T] ? [...T_SPLIT[a.T]] : ["", a.T];
 
-    div.innerHTML = `
-      <div class="jp">${item.jp}</div>
-      <div class="ko">
-        ${item.ko}
-        <span class="kana">${item.kana}</span>
-<button class="btn" onclick="event.stopPropagation(); speak('${item.ko}')">▶️</button>
-      </div>
-    `;
+      if (move === "ㅎ") {                                   // 좋다 → 조타、많아 → 마나
+        a.T = keep;
+        if (ASPIRATE[b.L]) { b.L = ASPIRATE[b.L]; continue; }
+        if (b.L === "ㅅ") { b.L = "ㅆ"; continue; }
+        if (!keep) { if (b.L === "ㄴ") a.T = "ㄴ"; continue; }
+      } else if (b.L === "ㅎ") {                             // 축하 → 추카、못하 → 모타
+        const base = T_SOUND[a.T];
+        if (move === "ㅈ") { a.T = keep; b.L = "ㅊ"; continue; }
+        if (base === "ㄷ" && b.V === "ㅣ" && a.T === "ㄷ") { a.T = ""; b.L = "ㅊ"; continue; }
+        if (ASPIRATE[base]) { a.T = keep === "ㄹ" ? "ㄹ" : ""; b.L = ASPIRATE[base]; continue; }
+        // ㄴ・ㅁ・ㄹ のあとの ㅎ はほとんど聞こえない（전화 → 저놔）。助詞の 하고 は残す
+        const isHago = b.V === "ㅏ" && s[i + 2] && s[i + 2].L === "ㄱ" && s[i + 2].V === "ㅗ" && i + 3 === s.length;
+        if (base !== "ㅇ" && !isHago) b.L = "ㅇ";
+      }
+      if (b.L === "ㅇ" && a.T !== "ㅇ") {                    // 連音化：한국어 → 한구거
+        const [k2, m2] = T_SPLIT[a.T] ? [...T_SPLIT[a.T]] : ["", a.T];
+        a.T = k2;
+        b.L = m2 === "ㅅ" && k2 ? "ㅆ" : m2;
+        if (b.V === "ㅣ" && (m2 === "ㄷ" || m2 === "ㅌ")) b.L = m2 === "ㄷ" ? "ㅈ" : "ㅊ"; // 같이 → 가치
+        continue;
+      }
+      const stemTense = ["ㄵ", "ㄻ", "ㄼ", "ㄾ"].includes(a.T);
+      a.T = T_SOUND[a.T];
+      if ("ㄱㄷㅂ".includes(a.T)) {
+        if (b.L === "ㄴ" || b.L === "ㅁ" || b.L === "ㄹ") {   // 鼻音化：합니다 → 함니다
+          a.T = { ㄱ: "ㅇ", ㄷ: "ㄴ", ㅂ: "ㅁ" }[a.T];
+          if (b.L === "ㄹ") b.L = "ㄴ";
+        } else if (TENSE[b.L]) b.L = TENSE[b.L];
+      } else if (stemTense && TENSE[b.L]) b.L = TENSE[b.L];
+      else if (a.T === "ㄹ" && b.L === "ㄱ" && b.V === "ㅔ" && !b.T && (i + 2 === s.length || (i + 3 === s.length && word[i + 2] === "요"))) b.L = "ㄲ"; // 할게요 → 할께요
+      else if ((a.T === "ㄴ" && b.L === "ㄹ") || (a.T === "ㄹ" && b.L === "ㄴ")) { a.T = "ㄹ"; b.L = "ㄹ"; } // 연락 → 열락
+      else if ((a.T === "ㅁ" || a.T === "ㅇ") && b.L === "ㄹ") b.L = "ㄴ";
+    }
+    return s.map((c, i) => {
+      const prev = s[i - 1];
+      let row = L_ROW[c.L];
+      if (i > 0 && TENSE[c.L] && VOICED[row] && !"ㄱㄷㅂ".includes(prev.T || "-")) row = VOICED[row];
+      let kana = c.ui ? "ウィ" : KANA_ROWS[row][VOWEL_COL[c.V]];
+      if ("ㄲㄸㅃㅆㅉ".includes(c.L) && (!prev || !prev.T)) kana = "ッ" + kana;
+      let end = T_KANA[c.T];
+      const next = s[i + 1];
+      if (next && ((c.T === "ㄱ" && L_ROW[next.L] === "k") || (c.T === "ㅂ" && L_ROW[next.L] === "p"))) end = "ッ"; // 학교 → ハッキョ
+      return kana + end;
+    }).join("");
+  }
 
-    div.addEventListener("click", () => {
-      const ko = div.querySelector(".ko");
-      ko.style.display = ko.style.display === "block" ? "none" : "block";
-    });
+  function toKana(text) {
+    let t = String(text);
+    PRON_FIX.forEach(([from, to]) => { t = t.replace(from, to); });
+    t = t.replace(/(^|[^가-힣])(안|못) (?=[가-힣])/g, "$1$2"); // 안 가요 はつなげて読む
+    return t.replace(/[가-힣]+/g, wordToKana)
+      .replace(/\. */g, "。").replace(/, */g, "、").replace(/\? */g, "？").replace(/! */g, "！").replace(/。$/, "");
+  }
 
-    list.appendChild(div);
+  // --- 入門：文字を1つずつ覚えるステップと、文のしくみ ---
+  // letters：ch＝文字、jamo＝その中で覚える部品、read＝読み、sound＝同じ音のグループ（省略時は read と同じ）、tip＝覚え方
+  // words：そこまでの文字だけで読める単語（[韓国語, 日本語]）
+  const STEPS = [
+    { id: "about", title: "ハングルのしくみ", sub: "まず1分読むだけ", body: [
+      { p: "ハングルは絵や漢字ではなく、<b>ローマ字と同じ「音の部品」</b>の組み合わせです。部品を覚えれば、意味がわからなくても全部読めるようになります。" },
+      { build: "나" }, { build: "무" },
+      { p: "<b>子音</b>（k, n, m…）と<b>母音</b>（a, i, u…）をくっつけて1文字にします。母音が縦長なら右に、横長なら下に付きます。" },
+      { build: "문" },
+      { p: "下にもう1つ子音が付くこともあります。これを<b>パッチム</b>と呼びます（あとのステップで覚えます）。" },
+      { p: "このアプリでは、すべての韓国語に<b>カタカナの読み</b>が付いています。文字を覚えている途中でも、単語の勉強を始めて大丈夫です。" }
+    ] },
+    { id: "v1", title: "母音 その1", sub: "ㅏ ㅓ ㅗ ㅜ ㅡ ㅣ", body: [
+      { p: "まずは母音6つ。左や上に付いている <b>ㅇ</b> は「音なし」の印なので、気にしなくて大丈夫です。" }
+    ], letters: [
+      { ch: "아", jamo: "ㅏ", read: "ア", tip: "日本語の「ア」と同じ。棒が右に出たら「ア」。" },
+      { ch: "어", jamo: "ㅓ", read: "オ（口を開ける）", kana: "オ", tip: "「ア」の口のまま「オ」と言う。口を丸めないのがコツ。棒は左。" },
+      { ch: "오", jamo: "ㅗ", read: "オ（口を丸める）", kana: "オ", tip: "くちびるをしっかり丸めて「オ」。棒は上。" },
+      { ch: "우", jamo: "ㅜ", read: "ウ（口を丸める）", kana: "ウ", tip: "くちびるを前に突き出して「ウ」。棒は下。" },
+      { ch: "으", jamo: "ㅡ", read: "ウ（口を横に引く）", kana: "ウ", tip: "「イ」の口のまま「ウ」と言う。横一本の棒と、横に引いた口がおそろい。" },
+      { ch: "이", jamo: "ㅣ", read: "イ", tip: "日本語の「イ」と同じ。縦一本。" }
+    ], words: [["아이", "子ども"], ["오이", "きゅうり"], ["이", "2（に）、歯"]] },
+    { id: "c1", title: "子音 その1", sub: "ㄱ ㄴ ㄷ ㄹ ㅁ", body: [
+      { p: "ここから子音です。全部「ㅏ（ア）」と組み合わせて覚えます。" }
+    ], letters: [
+      { ch: "가", jamo: "ㄱ", read: "カ", tip: "カ行。カギかっこのような形なので、カギの「カ」。" },
+      { ch: "나", jamo: "ㄴ", read: "ナ", tip: "ナ行。「ナ」と言うとき、舌先が上に付いて ㄴ の形になる。" },
+      { ch: "다", jamo: "ㄷ", read: "タ", tip: "タ行。開いた戸（と）の形なので「タ・ト」。" },
+      { ch: "라", jamo: "ㄹ", read: "ラ", tip: "ラ行。くねくね、らせんの「ラ」。" },
+      { ch: "마", jamo: "ㅁ", read: "マ", tip: "マ行。四角い口の形なので、マウス（口）の「マ」。" }
+    ], words: [["나", "私、僕（友達に）"], ["나무", "木"], ["나라", "国"], ["어머니", "お母さん"], ["머리", "頭"], ["다리", "脚"], ["너", "君"], ["고구마", "さつまいも"]] },
+    { id: "c2", title: "子音 その2", sub: "ㅂ ㅅ ㅇ ㅈ ㅎ", body: [
+      { p: "残りの基本の子音です。これで基本の子音が10個そろいます。" },
+      { p: "<b>ㄱ ㄷ ㅂ ㅈ</b> は、単語の頭では「カ・タ・パ・チャ」、途中に来ると「ガ・ダ・バ・ジャ」とにごります。" }
+    ], letters: [
+      { ch: "바", jamo: "ㅂ", read: "パ", tip: "パ行。水の入ったバケツの形なので「バ・パ」。" },
+      { ch: "사", jamo: "ㅅ", read: "サ", tip: "サ行。とがった山（サン）の形なので「サ」。" },
+      { ch: "하", jamo: "ㅎ", read: "ハ", tip: "ハ行。まるい顔に帽子（ハット）をかぶっているので「ハ」。" },
+      { ch: "자", jamo: "ㅈ", read: "チャ", tip: "チャ行。カタカナの「ス」に似ているけれど「チャ」。" },
+      { ch: "아", jamo: "ㅇ", read: "ア", tip: "まる＝ゼロ。音がないので、母音の音だけになる。" }
+    ], words: [["바다", "海"], ["비", "雨"], ["버스", "バス"], ["가수", "歌手"], ["모자", "帽子"], ["아버지", "お父さん"], ["하나", "1つ"], ["지도", "地図"], ["고기", "肉"], ["두부", "豆腐"], ["누나", "姉（男性から）"], ["다시", "もう一度"]] },
+    { id: "v2", title: "母音 その2", sub: "ㅑ ㅕ ㅛ ㅠ", body: [
+      { p: "<b>短い棒が2本になると、ヤ行</b>になります。ア → ヤ、オ → ヨ、ウ → ユ。新しく覚えることはこれだけです。" }
+    ], letters: [
+      { ch: "야", jamo: "ㅑ", read: "ヤ", tip: "ㅏ（ア）の棒が2本で「ヤ」。" },
+      { ch: "여", jamo: "ㅕ", read: "ヨ（口を開ける）", kana: "ヨ", tip: "ㅓ（オ）の棒が2本で「ヨ」。口は開けたまま。" },
+      { ch: "요", jamo: "ㅛ", read: "ヨ（口を丸める）", kana: "ヨ", tip: "ㅗ（オ）の棒が2本で「ヨ」。くちびるを丸める。" },
+      { ch: "유", jamo: "ㅠ", read: "ユ", tip: "ㅜ（ウ）の棒が2本で「ユ」。" }
+    ], words: [["우유", "牛乳"], ["여자", "女の人"], ["요리", "料理"], ["여기", "ここ"], ["아니요", "いいえ"], ["야구", "野球"]] },
+    { id: "c3", title: "子音 その3（息を強く）", sub: "ㅋ ㅌ ㅍ ㅊ", body: [
+      { p: "<b>線が1本増えると、息が強くなります</b>（ㄱ → ㅋ、ㄷ → ㅌ、ㅈ → ㅊ）。口の前に紙を置いたら揺れるくらい、息を出します。単語の途中でもにごりません。" }
+    ], letters: [
+      { ch: "카", jamo: "ㅋ", read: "カ（息を強く）", kana: "カ", tip: "ㄱ に線が1本増えて、強い「カ」。SNSの ㅋㅋㅋ は「笑」の意味。" },
+      { ch: "타", jamo: "ㅌ", read: "タ（息を強く）", kana: "タ", tip: "ㄷ に線が1本増えて、強い「タ」。" },
+      { ch: "파", jamo: "ㅍ", read: "パ（息を強く）", kana: "パ", tip: "ㅂ の仲間で、強い「パ」。形は少し違う。" },
+      { ch: "차", jamo: "ㅊ", read: "チャ（息を強く）", kana: "チャ", tip: "ㅈ に点が1つ増えて、強い「チャ」。" }
+    ], words: [["커피", "コーヒー"], ["카드", "カード"], ["기차", "列車"], ["토마토", "トマト"], ["치마", "スカート"], ["포도", "ぶどう"], ["코", "鼻"], ["표", "切符"]] },
+    { id: "c4", title: "子音 その4（つまる音）", sub: "ㄲ ㄸ ㅃ ㅆ ㅉ", body: [
+      { p: "<b>同じ子音が2つ並んだら、前に小さい「ッ」</b>を付けるつもりで。「まっか」の「ッカ」のように、息を出さずに言います。" }
+    ], letters: [
+      { ch: "까", jamo: "ㄲ", read: "ッカ", tip: "「まっか」の「ッカ」。" },
+      { ch: "따", jamo: "ㄸ", read: "ッタ", tip: "「やった」の「ッタ」。" },
+      { ch: "빠", jamo: "ㅃ", read: "ッパ", tip: "「はっぱ」の「ッパ」。" },
+      { ch: "싸", jamo: "ㅆ", read: "ッサ", tip: "「あっさり」の「ッサ」。" },
+      { ch: "짜", jamo: "ㅉ", read: "ッチャ", tip: "「ぽっちゃり」の「ッチャ」。" }
+    ], words: [["오빠", "兄（女性から）"], ["아빠", "パパ"], ["아까", "さっき"], ["비싸다", "（値段が）高い"], ["토끼", "うさぎ"], ["가짜", "にせもの"], ["꼬마", "ちびっ子"], ["아저씨", "おじさん"]] },
+    { id: "v3", title: "母音 その3（合体した母音）", sub: "ㅐ ㅔ ㅘ ㅝ ㅟ ㅢ ほか", body: [
+      { p: "最後の母音です。<b>2つの母音が合体した形</b>なので、部品を続けて読めばだいたい合います（ㅗ＋ㅏ＝オア → ワ）。" },
+      { p: "ㅐ と ㅔ はどちらも「エ」、ㅙ ㅚ ㅞ はどれも「ウェ」。今の韓国人も、ほとんど同じ音で話しています。" }
+    ], letters: [
+      { ch: "애", jamo: "ㅐ", read: "エ", tip: "ㅏ＋ㅣ。アイ → エ。" },
+      { ch: "에", jamo: "ㅔ", read: "エ", tip: "ㅓ＋ㅣ。これも「エ」。" },
+      { ch: "예", jamo: "ㅖ", read: "イェ", tip: "ㅔ の棒が2本で「イェ」。ㅒ も同じ音。" },
+      { ch: "와", jamo: "ㅘ", read: "ワ", tip: "ㅗ＋ㅏ。オア → ワ。" },
+      { ch: "워", jamo: "ㅝ", read: "ウォ", tip: "ㅜ＋ㅓ。ウオ → ウォ。" },
+      { ch: "위", jamo: "ㅟ", read: "ウィ（口を丸める）", kana: "ウィ", tip: "ㅜ＋ㅣ。ウイ → ウィ。" },
+      { ch: "의", jamo: "ㅢ", read: "ウィ（口を横に引く）", kana: "ウィ", tip: "ㅡ＋ㅣ。口を横に引いたまま「ウイ」。「〜の」の意味のときは「エ」と読む。" },
+      { ch: "외", jamo: "ㅚ", read: "ウェ", tip: "ㅗ＋ㅣ だけど「ウェ」。これだけは丸暗記。" },
+      { ch: "왜", jamo: "ㅙ", read: "ウェ", tip: "ㅗ＋ㅐ。オエ → ウェ。1文字で「なぜ？」という意味。" }
+    ], words: [["노래", "歌"], ["가게", "お店"], ["사과", "りんご"], ["과자", "お菓子"], ["뭐", "何"], ["귀", "耳"], ["회사", "会社"], ["의자", "椅子"], ["돼지", "豚"], ["시계", "時計"], ["배우", "俳優"], ["더워요", "暑いです"]] },
+    { id: "bt", title: "パッチム（下に付く子音）", sub: "ㄱ ㄴ ㄷ ㄹ ㅁ ㅂ ㅇ", body: [
+      { p: "文字の下に付く子音が<b>パッチム</b>です。種類は多く見えますが、<b>音は7つだけ</b>。母音を付けずに、音を途中で止めます。" },
+      { p: "カタカナの「ク・ル・ム・プ」は小さく短く。책 は「チェク」の「ク」を言いかけて止める感じです。" }
+    ], letters: [
+      { ch: "책", jamo: "ㄱ", read: "チェク", tip: "本。「ク」と言う直前で止める。ㅋ ㄲ も同じ音。" },
+      { ch: "산", jamo: "ㄴ", read: "サン（舌を付ける）", kana: "サン", tip: "山。「あんない」の「ん」。舌先を歯ぐきに付ける。" },
+      { ch: "옷", jamo: "ㅅ", read: "オッ", tip: "服。「おっと」の「オッ」で止める。ㄷ ㅅ ㅆ ㅈ ㅊ ㅌ は、下に付くと全部この「ッ」。" },
+      { ch: "물", jamo: "ㄹ", read: "ムル", tip: "水。舌先を上あごに付けたまま「ル」。" },
+      { ch: "밤", jamo: "ㅁ", read: "パム", tip: "夜。「さんま」の「ん」。口を閉じて終わる。" },
+      { ch: "밥", jamo: "ㅂ", read: "パプ", tip: "ご飯。「はっぱ」の「ッ」で口を閉じて止める。ㅍ も同じ音。" },
+      { ch: "방", jamo: "ㅇ", read: "パン（舌を付けない）", kana: "パン", tip: "部屋。「あんこ」の「ん」。口は開けたまま、舌はどこにも付けない。上の ㅇ は音なし、下の ㅇ は「ン」。" }
+    ], words: [["한국", "韓国"], ["사람", "人"], ["김치", "キムチ"], ["친구", "友達"], ["안녕", "やあ"], ["얼굴", "顔"], ["지갑", "財布"], ["꽃", "花"], ["선생님", "先生"], ["화장실", "トイレ"], ["지하철", "地下鉄"], ["눈", "目、雪"]] },
+    { id: "change", title: "音がつながるルール", sub: "読むだけ。覚えなくて大丈夫", body: [
+      { p: "韓国語は、書いてある通りに読まないことがあります。ただ、<b>言いやすいように音がつながっているだけ</b>です。カタカナの読みは、この変化を反映してあります。" },
+      { h: "① パッチムのあとが ㅇ なら、くっつく" },
+      { ex: ["한국어", "韓国語（ハングク＋オ → ハングゴ）"] }, { ex: ["물이", "水が（ムル＋イ → ムリ）"] },
+      { h: "② ㅂ・ㄱ・ㄷ のあとに ㄴ・ㅁ が来ると「ン・ム」になる" },
+      { ex: ["감사합니다", "ありがとうございます（ハプ＋ニダ → ハムニダ）"] },
+      { h: "③ ㅎ は弱い。消えたり、となりの音を強くしたりする" },
+      { ex: ["좋아요", "いいです（チョッ＋アヨ → チョアヨ）"] }, { ex: ["축하해요", "おめでとう（チュク＋ハ → チュカ）"] },
+      { h: "④ パッチムのあとは、にごらない" },
+      { ex: ["학교", "学校（ハク＋キョ → ハッキョ）"] }
+    ] },
+    { id: "chart", title: "ハングル早見表", sub: "文字を押すと音が出ます", chart: true, extra: true },
+    { id: "tool", title: "読み方しらべ", sub: "韓国語を貼ると、カタカナの読みが出ます", tool: true, extra: true }
+  ];
+  const GRAMMAR = [
+    { id: "g1", title: "語順は日本語と同じ", sub: "単語を置きかえるだけ", body: [
+      { p: "英語と違って、<b>日本語と同じ順番</b>に単語を並べれば文になります。「は」「を」にあたる言葉もあります。" },
+      { words: [["저는", "私は"], ["한국어를", "韓国語を"], ["공부해요", "勉強します"]] },
+      { words: [["내일", "明日"], ["친구하고", "友達と"], ["영화를", "映画を"], ["봐요", "見ます"]] },
+      { p: "単語と単語の間には<b>スペース</b>を入れます。「は」「を」などは、前の単語にくっつけて書きます。" }
+    ] },
+    { id: "g2", title: "「です・ます」は 요（ヨ）", sub: "まずはこの形だけでOK", body: [
+      { p: "文の最後が <b>요（ヨ）</b>なら「です・ます」。旅行でも初対面でも使えます。" },
+      { ex: ["좋아요.", "いいです。"] },
+      { p: "<b>요 を取ると友達言葉</b>になります。知らない人や年上の人には使いません。" },
+      { ex: ["좋아.", "いいよ。"] },
+      { p: "<b>니다（ニダ）</b>で終わるのは、もっとかたい言い方。ニュースやお店、あいさつでよく聞きます。" },
+      { ex: ["좋습니다.", "いいです。（かたい言い方）"] },
+      { p: "<b>質問は、最後を上げて言うだけ</b>。形は変わりません。" },
+      { ex: ["좋아요?", "いいですか？"] }
+    ] },
+    { id: "g3", title: "動詞の4つの形", sub: "行きます・行きました・行きません・行きたいです", body: [
+      { p: "辞書には「〜다（ダ）」の形で載っています。日本語の「行く」にあたり、<b>会話では形を変えて</b>使います。" },
+      { ex: ["가다", "行く（辞書の形）"] }, { ex: ["가요.", "行きます。"] }, { ex: ["갔어요.", "行きました。"] }, { ex: ["안 가요.", "行きません。"] }, { ex: ["가고 싶어요.", "行きたいです。"] },
+      { p: "単語帳で動詞や形容詞を開くと、<b>それぞれの形が全部</b>音つきで出ます。変え方の規則は、慣れてからで大丈夫です。" }
+    ] },
+    { id: "g4", title: "「〜ない」は2種類", sub: "안（しない）と 못（できない）", body: [
+      { p: "動詞の前に置くだけです。<b>안</b> は「〜しない」、<b>못</b> は「〜できない」。" },
+      { ex: ["안 먹어요.", "食べません。"] }, { ex: ["못 먹어요.", "食べられません。"] },
+      { p: "「勉強する」のような「名詞＋する」の動詞は、間に入れます。" },
+      { ex: ["공부 안 해요.", "勉強しません。"] }
+    ] },
+    { id: "g5", title: "「は・が・を」の使い分け", sub: "パッチムがあるかどうかで形が変わる", particles: true, body: [
+      { p: "意味は日本語とほぼ同じ。前の文字に<b>パッチムがあるか</b>で形が変わるだけです。" },
+      { table: [["", "パッチムなし", "パッチムあり"], ["〜は", "는", "은"], ["〜が", "가", "이"], ["〜を", "를", "을"], ["〜と", "와", "과"], ["〜です", "예요", "이에요"]] },
+      { ex: ["저는 가수예요.", "私は歌手です。（저・가수 はパッチムなし）"] }, { ex: ["선생님은 한국 사람이에요.", "先生は韓国人です。（님・람 はパッチムあり）"] }
+    ] },
+    { id: "g6", title: "お願いは 주세요（チュセヨ）", sub: "旅行でいちばん使う", body: [
+      { p: "欲しいもののあとに <b>주세요</b> を付けるだけで「〜ください」になります。" },
+      { ex: ["물 주세요.", "水をください。"] }, { ex: ["이거 주세요.", "これください。"] },
+      { p: "動詞に付けると「〜してください」になります。" },
+      { ex: ["사진 찍어 주세요.", "写真を撮ってください。"] }
+    ] },
+    { id: "g7", title: "数字は2種類ある", sub: "日本語の「いち、に」と「ひとつ、ふたつ」", body: [
+      { p: "日本語と同じで、<b>漢字の数字</b>（いち、に、さん）と<b>固有の数字</b>（ひとつ、ふたつ、みっつ）があります。" },
+      { table: [["", "漢字の数字", "固有の数字"], ["1", "일", "하나"], ["2", "이", "둘"], ["3", "삼", "셋"], ["4", "사", "넷"], ["5", "오", "다섯"], ["6", "육", "여섯"], ["7", "칠", "일곱"], ["8", "팔", "여덟"], ["9", "구", "아홉"], ["10", "십", "열"]] },
+      { p: "<b>漢字の数字</b>：お金、日付、〜分、〜階、電話番号<br><b>固有の数字</b>：〜個、〜人、〜時、〜歳" },
+      { ex: ["세 시 십 분이에요.", "3時10分です。（時は固有、分は漢字）"] },
+      { p: "1〜4 は、後ろに「個」や「時」が付くと短くなります：하나→한、둘→두、셋→세、넷→네" }
+    ] }
+  ];
+
+  // 助詞クイズ（ko の ___ に answer が入る）
+  const PARTICLE_QUIZ = [
+    { jp: "私は学生です。", ko: "저___ 학생이에요.", answer: "는", choices: ["는", "은", "를", "에서"], note: "저 はパッチムなし → 는" },
+    { jp: "先生は親切です。", ko: "선생님___ 친절해요.", answer: "은", choices: ["은", "는", "를", "에"], note: "님 はパッチムあり → 은" },
+    { jp: "今日は忙しいです。", ko: "오늘___ 바빠요.", answer: "은", choices: ["은", "는", "로", "를"], note: "늘 はパッチムあり → 은" },
+    { jp: "この服は高いです。", ko: "이 옷___ 비싸요.", answer: "은", choices: ["은", "는", "을", "에서"], note: "옷 はパッチムあり → 은" },
+    { jp: "雨が降っています。", ko: "비___ 와요.", answer: "가", choices: ["가", "이", "를", "에서"], note: "비 はパッチムなし → 가" },
+    { jp: "天気がいいです。", ko: "날씨___ 좋아요.", answer: "가", choices: ["가", "이", "를", "에"], note: "씨 はパッチムなし → 가" },
+    { jp: "お金がありません。", ko: "돈___ 없어요.", answer: "이", choices: ["이", "가", "을", "에서"], note: "돈 はパッチムあり → 이" },
+    { jp: "お母さんが料理をします。", ko: "엄마___ 요리를 해요.", answer: "가", choices: ["가", "이", "를", "에"], note: "마 はパッチムなし → 가" },
+    { jp: "コーヒーを飲みます。", ko: "커피___ 마셔요.", answer: "를", choices: ["를", "을", "가", "에"], note: "피 はパッチムなし → 를" },
+    { jp: "パンを食べます。", ko: "빵___ 먹어요.", answer: "을", choices: ["을", "를", "이", "에서"], note: "빵 はパッチムあり → 을" },
+    { jp: "友達に会います。", ko: "친구___ 만나요.", answer: "를", choices: ["를", "을", "에", "에서"], note: "韓国語では「友達を会う」と言う" },
+    { jp: "地下鉄に乗ります。", ko: "지하철___ 타요.", answer: "을", choices: ["을", "를", "에서", "가"], note: "韓国語では「地下鉄を乗る」と言う" },
+    { jp: "韓国料理が好きです。", ko: "한국 음식___ 좋아해요.", answer: "을", choices: ["을", "를", "에서", "가"], note: "韓国語では「韓国料理を好む」と言う" },
+    { jp: "家に帰ります。", ko: "집___ 가요.", answer: "에", choices: ["에", "에서", "를", "부터"], note: "行き先は 에" },
+    { jp: "7時に起きます。", ko: "일곱 시___ 일어나요.", answer: "에", choices: ["에", "에서", "로", "를"], note: "時間の「に」も 에" },
+    { jp: "私は東京に住んでいます。", ko: "저는 도쿄___ 살아요.", answer: "에", choices: ["에", "를", "부터", "하고"], note: "いる場所は 에" },
+    { jp: "カフェで勉強します。", ko: "카페___ 공부해요.", answer: "에서", choices: ["에서", "에", "를", "까지"], note: "何かをする場所は 에서" },
+    { jp: "日本から来ました。", ko: "일본___ 왔어요.", answer: "에서", choices: ["에서", "에", "을", "도"], note: "場所の「から」も 에서" },
+    { jp: "9時から働きます。", ko: "아홉 시___ 일해요.", answer: "부터", choices: ["부터", "에서", "까지", "를"], note: "時間の「から」は 부터" },
+    { jp: "ソウル駅まで行きます。", ko: "서울역___ 가요.", answer: "까지", choices: ["까지", "부터", "를", "보다"], note: "「まで」は 까지" },
+    { jp: "友達に電話します。", ko: "친구___ 전화해요.", answer: "한테", choices: ["한테", "에", "를", "에서"], note: "人に対する「に」は 한테（または 에게）" },
+    { jp: "私も行きます。", ko: "저___ 가요.", answer: "도", choices: ["도", "는", "를", "에"], note: "「も」は 도" },
+    { jp: "友達と行きます。", ko: "친구___ 가요.", answer: "하고", choices: ["하고", "에서", "보다", "도"], note: "「と」は 하고。形が変わらないので楽" },
+    { jp: "地下鉄で行きます。", ko: "지하철___ 가요.", answer: "로", choices: ["로", "으로", "에서", "을"], note: "パッチムが ㄹ のときは 으로 ではなく 로" },
+    { jp: "右に行ってください。", ko: "오른쪽___ 가세요.", answer: "으로", choices: ["으로", "로", "에서", "를"], note: "쪽 はパッチムあり → 으로" },
+    { jp: "韓国語で話します。", ko: "한국어___ 말해요.", answer: "로", choices: ["로", "으로", "에서", "에"], note: "어 はパッチムなし → 로" },
+    { jp: "1つだけください。", ko: "하나___ 주세요.", answer: "만", choices: ["만", "도", "보다", "까지"], note: "「だけ」は 만" },
+    { jp: "1つしかありません。", ko: "하나___ 없어요.", answer: "밖에", choices: ["밖에", "만", "도", "보다"], note: "「しか」は 밖에。後ろは「ない」の形" },
+    { jp: "韓国は日本より寒いです。", ko: "한국은 일본___ 추워요.", answer: "보다", choices: ["보다", "하고", "만", "까지"], note: "「より」は 보다" },
+    { jp: "私は日本人です。", ko: "저는 일본 사람___.", answer: "이에요", choices: ["이에요", "예요", "이 아니에요", "에 있어요"], note: "람 はパッチムあり → 이에요" },
+    { jp: "私は歌手です。", ko: "저는 가수___.", answer: "예요", choices: ["예요", "이에요", "가 아니에요", "에 있어요"], note: "수 はパッチムなし → 예요" },
+    { jp: "私は学生ではありません。", ko: "저는 학생___ 아니에요.", answer: "이", choices: ["이", "가", "을", "에"], note: "생 はパッチムあり → 이 아니에요" }
+  ];
+
+  const TYPES = { intro: "入門", talk: "会話", verbs: "動詞", nouns: "名詞", adjectives: "形容詞", adverbs: "副詞", numbers: "数･時間", particles: "助詞", pronouns: "代名詞", travel: "旅行", drama: "ドラマ", conjunctions: "接続詞" };
+  const COLORS = { intro: "#5c6bc0", talk: "#e91e63", verbs: "#2196f3", nouns: "#4caf50", adjectives: "#00bcd4", adverbs: "#ff9800", numbers: "#795548", particles: "#ffc107", pronouns: "#8bc34a", travel: "#009688", drama: "#9c27b0", conjunctions: "#3f51b5" };
+  const SCOPES = { all: ["全体", "#6c757d"], basic: ["基本の単語", "#2f9e5b"], weak: ["苦手", "#c23b40"], due: ["今日の復習", "#2f9e5b"], new: ["新しい単語", "#8e5bd6"] };
+
+  const $ = id => document.getElementById(id);
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  const ko = (tag, cls, text) => { const e = el(tag, cls, text); e.lang = "ko"; return e; };
+  function button(cls, text, fn) {
+    const b = el("button", cls, text);
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function shuffled(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // --- 端末への保存 ---
+  // 英語の単語帳と同じ場所（angyasan.github.io）に保存されるので、必ず頭に "ko:" を付けて、混ざらないようにする
+  const PREFIX = "ko:";
+  const store = {
+    get(key, fallback) {
+      try { const v = JSON.parse(localStorage.getItem(PREFIX + key)); return v === null ? fallback : v; } catch (e) { return fallback; }
+    },
+    set(key, value) { try { localStorage.setItem(PREFIX + key, JSON.stringify(value)); return true; } catch (e) { return false; } },
+    del(key) { try { localStorage.removeItem(PREFIX + key); } catch (e) {} }
+  };
+
+  let toastTimer = 0;
+  function toast(text) {
+    $("toast").textContent = text;
+    $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $("toast").hidden = true; }, 2600);
+  }
+  function notice(icon, title, text, buttons) {
+    $("noticeIcon").textContent = icon;
+    $("noticeTitle").textContent = title;
+    $("noticeText").textContent = text;
+    $("noticeBtns").replaceChildren(...buttons.map(([label, color, fn]) => {
+      const b = button("", label, () => { $("notice").style.display = "none"; if (fn) fn(); });
+      b.style.background = color;
+      return b;
+    }));
+    $("notice").style.display = "flex";
+  }
+
+  // --- 単語 ---
+  const words = [];              // 全部の単語。type（どのタブか）と key（保存に使う名前）を付けておく
+  const byKey = new Map();
+  for (const type in originalData) originalData[type].forEach(raw => {
+    const item = { ...raw, type, key: type + "\t" + raw.ko };
+    item.kana = raw.kana || toKana(raw.ko);
+    words.push(item);
+    byKey.set(item.key, item);
   });
-}
+  const wordsOf = type => words.filter(w => w.type === type);
 
-function setTab(tab) {
-  current = tab;
-  document.querySelectorAll(".tab button").forEach(b => b.classList.remove("active"));
-  event.target.classList.add("active");
-  render();
-}
+  // 動詞・形容詞の形（です・ます／過去／否定／したい）を、辞書の形 ko と「です・ます」の形 yo から作る
+  // 規則どおりにならないものは、単語データの neg・want に書いてある（"" なら出さない）
+  function pastOf(yo) {
+    const base = yo.slice(0, -1), last = base.charCodeAt(base.length - 1);
+    return base.slice(0, -1) + String.fromCharCode(last + 20) + "어요"; // 最後の文字に ㅆ を付ける：가요 → 갔어요
+  }
+  function negOf(item) {
+    const stem = item.ko.slice(0, -1);
+    if (item.type === "verbs") return stem.length > 1 && stem.endsWith("하") ? stem.slice(0, -1) + " 안 해요" : "안 " + item.yo;
+    return stem.endsWith("하") || stem.length > 2 ? stem + "지 않아요" : "안 " + item.yo;
+  }
+  function formsOf(item) {
+    if (!item.yo) return [];
+    const neg = item.neg !== undefined ? item.neg : negOf(item);
+    const want = item.want !== undefined ? item.want : item.type === "verbs" ? item.ko.slice(0, -1) + "고 싶어요" : "";
+    const labels = item.type === "verbs" ? ["〜ます", "〜ました", "〜ません", "〜たいです"] : ["〜です", "過去の形", "〜ない", ""];
+    return [item.yo, pastOf(item.yo), neg, want].map((text, i) => [labels[i], text]).filter(f => f[1]);
+  }
 
-function speak(text) {
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "ko-KR";
-  speechSynthesis.speak(u);
-}
+  // --- 音声：端末に入っている韓国語の読み上げを使う ---
+  const NOVELTY_VOICES = /Eloquence|Grandma|Grandpa|Rocko|Shelley|Flo|Eddy|Reed|Sandy/i;
+  let bestVoice = null, noVoice = false;
+  function voiceQuality(v) {
+    const id = (v.voiceURI + " " + v.name).toLowerCase();
+    return /premium|プレミアム|natural/.test(id) ? 3 : /enhanced|拡張|google/.test(id) ? 2 : 1;
+  }
+  function refreshVoice() {
+    if (!("speechSynthesis" in window)) { noVoice = true; return; }
+    const all = speechSynthesis.getVoices();
+    const korean = all.filter(v => /^ko\b|^ko[-_]/i.test(v.lang));
+    const score = v => voiceQuality(v) * 10 + (NOVELTY_VOICES.test(v.name) ? -20 : 0) + (/yuna|유나/i.test(v.name) ? 1 : 0);
+    bestVoice = korean.sort((a, b) => score(b) - score(a))[0] || null;
+    noVoice = all.length > 0 && !bestVoice; // 一覧がまだ空のときは、あとで届くのを待つ
+  }
+  refreshVoice();
+  if ("speechSynthesis" in window) speechSynthesis.addEventListener?.("voiceschanged", refreshVoice);
 
-render();
+  let warnedNoVoice = false;
+  function speak(text, slow) {
+    if (!("speechSynthesis" in window)) return;
+    if (!bestVoice) refreshVoice();
+    if (noVoice && !warnedNoVoice) { warnedNoVoice = true; toast("この端末には韓国語の声が入っていないようです"); }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    if (bestVoice) u.voice = bestVoice;
+    u.lang = "ko-KR";
+    u.rate = slow ? 0.5 : 0.85;
+    speechSynthesis.speak(u);
+  }
+  const stopSpeaking = () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); };
+  // 読み上げ用に、記号を取り除く："(으)로" → "으로, 로"、"은/는" → "은, 는"
+  const speechText = item => item.say || item.ko.replace(/\((.)\)(\S+)/g, "$1$2, $2").replace(/〜/g, "").replace(/\//g, ", ").trim();
 
+  // 押すと音が出る1行（韓国語・カナ・日本語）
+  function sayRow(text, jp, label, say) {
+    const b = button("say-row", undefined, () => speak(say || text));
+    if (label) b.append(el("span", "label", label));
+    const t = el("span", "txt");
+    t.append(ko("span", "k", text), el("span", "r", toKana(text)));
+    if (jp) t.append(el("span", "j", jp));
+    b.append(t, el("span", "spk", "🔊"));
+    return b;
+  }
+
+  // --- 苦手な単語：クイズで間違えたら入り、苦手クイズで正解したら外れる ---
+  let weak = store.get("weak", []);   // 単語の key
+  const isWeak = key => weak.includes(key);
+  function setWeak(key, on) {
+    if (isWeak(key) === on) return;
+    weak = on ? [...weak, key] : weak.filter(k => k !== key);
+    store.set("weak", weak);
+  }
+
+  // --- 日をあけて復習：正解するたびに次までの日数がのび、間違えると最初（1日後）に戻る ---
+  const SRS_DAYS = [1, 3, 7, 14, 30, 90];
+  let srs = store.get("srs", {});     // key → [何段目か, 次に出す日]
+  // 端末の時計で数えた「何日目か」。夜0時に1つ増える
+  function todayNumber() {
+    const now = new Date();
+    return Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+  }
+  function nextSrs(before, correct) {
+    const today = todayNumber();
+    if (!correct || !before) return [0, today + SRS_DAYS[0]];
+    if (before[1] > today) return before; // 予定の日より前の正解では、間をのばさない
+    const step = Math.min(before[0] + 1, SRS_DAYS.length - 1);
+    return [step, today + SRS_DAYS[step]];
+  }
+  const dueKeys = () => Object.keys(srs).filter(k => byKey.has(k) && srs[k][1] <= todayNumber()).sort((a, b) => srs[a][1] - srs[b][1]);
+
+  // --- 学習の記録：日ごとの [答えた数, 正解した数]（復習の解き直しは数えない） ---
+  let studyLog = store.get("log", {});
+  // before は、同じ問題を「前へ」で答え直したときの、前の結果。数を増やさずに、正解の数だけ直す
+  function logAnswer(correct, before) {
+    const day = todayNumber(), rec = studyLog[day] || (studyLog[day] = [0, 0]);
+    if (before === undefined) rec[0]++;
+    rec[1] += (correct ? 1 : 0) - (before ? 1 : 0);
+    store.set("log", studyLog);
+  }
+  // 何日続けているか。今日まだやっていなければ、昨日までの分を数える
+  function studyStreak() {
+    let day = todayNumber(), n = 0;
+    if (!studyLog[day]) day--;
+    while (studyLog[day]) { n++; day--; }
+    return n;
+  }
+  function renderStudyStats() {
+    const days = Object.keys(studyLog), box = $("studyStats");
+    if (!days.length) { box.textContent = "クイズに答えると、ここに学習の記録が出ます。"; return; }
+    const total = days.reduce((sum, d) => [sum[0] + studyLog[d][0], sum[1] + studyLog[d][1]], [0, 0]);
+    const today = studyLog[todayNumber()], streak = studyStreak();
+    const text = rec => `<b>${rec[0].toLocaleString()}</b>問（正解 ${Math.round(rec[1] / rec[0] * 100)}%）`;
+    box.innerHTML = `<dl>
+      <dt>今日</dt><dd>${today ? text(today) : "まだ"}</dd>
+      <dt>続けた日</dt><dd><b>${streak}</b>日${streak && !today ? "（今日やると続く）" : ""}</dd>
+      <dt>これまで</dt><dd>${text(total)}・${days.length}日</dd>
+      <dt>文字</dt><dd><b>${letterSteps.filter(s => stepsDone[s.id]).length}</b> / ${letterSteps.length} ステップ</dd>
+    </dl>`;
+  }
+
+  // --- 新しい単語：前に開いたときになかった単語を、見つけた日と一緒に30日おぼえておく ---
+  const NEW_DAYS = 30;
+  let newWords = {};                  // key → 見つけた日
+  let justAdded = 0;
+  (function findNewWords() {
+    const known = store.get("known", null), today = todayNumber();
+    newWords = store.get("new", {});
+    if (known) {
+      const before = new Set(known);
+      words.forEach(w => { if (!before.has(w.key)) { newWords[w.key] = today; justAdded++; } });
+    }
+    for (const key in newWords) if (today - newWords[key] >= NEW_DAYS || !byKey.has(key)) delete newWords[key];
+    store.set("known", words.map(w => w.key));
+    store.set("new", newWords);
+  })();
+
+  // --- 一覧 ---
+  const content = $("content"), searchInput = $("searchInput");
+  let currentType = store.get("tab", "intro");
+  if (!TYPES[currentType]) currentType = "intro";
+  let listOrder = null;               // シャッフル中の並び（null なら元の順）
+  let weakView = false;
+  let listLang = store.get("listLang", "jp");
+  const openKeys = new Set();         // 開いている単語。クイズから戻ったときに閉じないように
+
+  for (const type in TYPES) {
+    const b = button("tab-btn", TYPES[type], () => openTab(type));
+    b.dataset.type = type;
+    $("tabs").append(b);
+  }
+
+  function openTab(type) {
+    currentType = type;
+    store.set("tab", type);
+    searchInput.value = "";
+    weakView = false;
+    listOrder = null;
+    openKeys.clear();
+    renderContent();
+    window.scrollTo(0, 0);
+  }
+
+  function renderContent() {
+    const keyword = searchInput.value.trim();
+    const wordList = currentType !== "intro" || keyword || weakView;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.type === currentType && !weakView && !keyword));
+    $("shuffleBtn").hidden = $("listLangBtn").hidden = !wordList;
+    $("shuffleBtn").innerHTML = listOrder ? "元の順に<br>戻す" : "シャッフル";
+    updateBottomBar();
+    $("listLangBtn").innerHTML = listLang === "ko" ? "韓国語<br>表示中" : "日本語<br>表示中";
+    content.replaceChildren();
+    if (keyword) renderSearch(keyword);
+    else if (weakView) renderWeakList();
+    else if (currentType === "intro") renderIntro();
+    else {
+      if (currentType === "particles") content.append(button("extra-banner", "🧩 助詞クイズ（穴埋め）", startParticleQuiz));
+      (listOrder || wordsOf(currentType)).forEach(item => content.append(createEntry(item)));
+    }
+  }
+
+  function createEntry(item) {
+    const entry = el("div", "entry");
+    const row = button("row", undefined, () => {
+      const open = !entry.classList.contains("open");
+      if (open) openKeys.add(item.key); else openKeys.delete(item.key);
+      setOpen(open);
+    });
+    row.append(listLang === "ko" ? ko("span", "", item.ko) : el("span", "", item.jp));
+    if (item.basic) row.append(el("span", "badge basic", "基本"));
+    const weakBadge = el("span", "badge weak", "苦手");
+    row.append(weakBadge);
+    const showWeak = () => { weakBadge.hidden = !isWeak(item.key); };
+    showWeak();
+    entry.append(row);
+    function setOpen(open) {
+      entry.classList.toggle("open", open);
+      row.setAttribute("aria-expanded", open);
+      entry.querySelector(".details")?.remove();
+      if (open) entry.append(createDetails(item, showWeak));
+    }
+    if (openKeys.has(item.key)) setOpen(true);
+    return entry;
+  }
+
+  // 単語を開いたときの中身
+  function createDetails(item, onWeakChange) {
+    const d = el("div", "details");
+    if (listLang === "ko") {
+      d.append(el("span", "main-ko", item.jp), el("span", "kana", item.kana));
+    } else {
+      d.append(ko("span", "main-ko", item.ko), el("span", "kana", item.kana));
+    }
+    const row = el("div", "detail-btns");
+    const star = button("control-btn star-btn", "", () => { setWeak(item.key, !isWeak(item.key)); showStar(); onWeakChange(); });
+    const showStar = () => {
+      const on = isWeak(item.key);
+      star.textContent = on ? "苦手から外す" : "苦手に入れる";
+      star.classList.toggle("on", on);
+    };
+    showStar();
+    row.append(button("play-btn", "🔊 発音", () => speak(speechText(item))), button("control-btn", "🐢 ゆっくり", () => speak(speechText(item), true)), star);
+    d.append(row);
+    if (item.note) d.append(el("p", "note", "💡 " + item.note));
+    const forms = formsOf(item);
+    if (forms.length) {
+      d.append(el("div", "block-label", "会話で使う形"));
+      forms.forEach(([label, text]) => d.append(sayRow(text, "", label)));
+    }
+    d.append(el("div", "block-label", "例文"));
+    item.example.forEach((text, i) => d.append(sayRow(text, item.exampleJp[i])));
+    return d;
+  }
+
+  $("listLangBtn").addEventListener("click", () => {
+    listLang = listLang === "ko" ? "jp" : "ko";
+    store.set("listLang", listLang);
+    renderContent();
+  });
+  $("shuffleBtn").addEventListener("click", () => {
+    if (weakView || searchInput.value.trim()) { weakView = false; searchInput.value = ""; if (currentType === "intro") { renderContent(); return; } }
+    listOrder = listOrder ? null : shuffled(wordsOf(currentType));
+    openKeys.clear();
+    renderContent();
+    window.scrollTo(0, 0);
+  });
+
+  // --- 検索：日本語・ハングル・カナのどれでも探せる。ひらがな・小さい文字・「ッ」「ー」の違いは無視する ---
+  const plain = text => text.normalize("NFKC").toLowerCase();
+  const kanaKey = text => plain(text)
+    .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
+    .replace(/[ァィゥェォャュョ]/g, c => "アイウエオヤユヨ"["ァィゥェォャュョ".indexOf(c)])
+    .replace(/[ッー\s]/g, "");
+  function matches(item, keyword) {
+    const k = plain(keyword), kk = kanaKey(keyword);
+    return plain(item.jp).includes(k) || item.ko.includes(k) || (item.yo || "").includes(k)
+      || (/^[ァ-ヶ]+$/.test(kk) && (kanaKey(item.kana).includes(kk) || kanaKey(item.jp).includes(kk) || (item.yo && kanaKey(toKana(item.yo)).includes(kk))));
+  }
+  function renderGroups(pick, emptyText) {
+    let total = 0;
+    for (const type in originalData) {
+      const hits = wordsOf(type).filter(pick);
+      if (!hits.length) continue;
+      total += hits.length;
+      const head = el("div", "search-group-header", TYPES[type]);
+      head.style.setProperty("--cat-color", COLORS[type]);
+      head.append(el("span", "search-group-count", `${hits.length}語`));
+      content.append(head, ...hits.map(createEntry));
+    }
+    if (!total) content.append(el("div", "search-empty", emptyText));
+  }
+  function renderSearch(keyword) { renderGroups(item => matches(item, keyword), "見つかりませんでした。"); }
+  function renderWeakList() {
+    const bar = el("div", "weak-banner");
+    bar.append(el("span", "", "苦手な単語の一覧"), button("control-btn", "とじる", () => { weakView = false; renderContent(); window.scrollTo(0, 0); }));
+    content.append(bar);
+    renderGroups(item => isWeak(item.key), "苦手な単語はまだありません。");
+  }
+  let searchTimer = 0;
+  searchInput.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { weakView = false; renderContent(); window.scrollTo(0, 0); }, 120);
+  });
+
+  // 上のほうにいるときは「↓」、下げたら「↑」に変わる
+  const jumpBtn = $("jumpBtn");
+  function updateJumpBtn() {
+    const up = window.scrollY > 300;
+    jumpBtn.textContent = up ? "↑" : "↓";
+    jumpBtn.setAttribute("aria-label", up ? "一番上へ" : "一番下へ");
+  }
+  window.addEventListener("scroll", updateJumpBtn, { passive: true });
+  jumpBtn.addEventListener("click", () => window.scrollTo(0, window.scrollY > 300 ? 0 : document.body.scrollHeight));
+  $("homeBtn").addEventListener("click", () => openTab("intro"));
+
+  // --- 入門タブ ---
+  const letterSteps = STEPS.filter(s => !s.extra);
+  let stepsDone = store.get("steps", {});
+  let openStep = null;
+  function markStep(id) { stepsDone[id] = 1; store.set("steps", stepsDone); }
+  const nextStep = () => letterSteps.find(s => !stepsDone[s.id]);
+
+  function renderIntro() {
+    const next = nextStep(), done = letterSteps.filter(s => stepsDone[s.id]).length;
+    const card = el("div", "next-card");
+    if (next) {
+      card.append(el("div", "cap", done ? `文字 ${done} / ${letterSteps.length} ステップ完了` : "ハングルが1文字も読めなくて大丈夫。ここから順番に。"));
+      const meter = el("div", "meter"), fill = el("i");
+      fill.style.width = `${done / letterSteps.length * 100}%`;
+      meter.append(fill);
+      card.append(meter, el("div", "ttl", `${done ? "次は" : "最初は"}「${next.title}」`), button("big-btn", done ? "つづける" : "はじめる", () => showStep(next.id)));
+    } else {
+      card.append(el("div", "cap", "🎉 文字のステップを全部クリアしました"), el("div", "ttl", "次は「基本の単語」をクイズで"),
+        button("big-btn", "基本の単語でクイズ", () => { prefs.scope = "basic"; openQuizSheet(); }));
+    }
+    content.append(card);
+    content.append(el("div", "sec-title", "文字を覚える"));
+    letterSteps.forEach((s, i) => content.append(createStep(s, i + 1)));
+    content.append(el("div", "sec-title", "文のしくみ"));
+    GRAMMAR.forEach((s, i) => content.append(createStep(s, i + 1)));
+    content.append(el("div", "sec-title", "道具"));
+    STEPS.filter(s => s.extra).forEach(s => content.append(createStep(s, s.tool ? "あ" : "表")));
+  }
+
+  function showStep(id) {
+    openStep = id;
+    renderContent();
+    const target = document.querySelector(`.step[data-id="${id}"]`);
+    window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY - $("topBar").offsetHeight - 6);
+  }
+
+  function createStep(step, num) {
+    const box = el("div", "step" + (stepsDone[step.id] ? " done" : ""));
+    box.dataset.id = step.id;
+    const head = button("step-head", undefined, () => {
+      openStep = openStep === step.id ? null : step.id;
+      const opened = openStep;
+      document.querySelectorAll(".step.open").forEach(s => { s.classList.remove("open"); s.querySelector(".step-body").remove(); });
+      if (opened) { showStep(opened); }
+    });
+    const title = el("span", "t", step.title);
+    title.append(el("small", "", step.sub));
+    head.append(el("span", "step-num", stepsDone[step.id] ? "✓" : num), title, el("span", "arrow", "›"));
+    box.append(head);
+    if (openStep === step.id) {
+      box.classList.add("open");
+      box.append(createStepBody(step));
+    }
+    return box;
+  }
+
+  function createStepBody(step) {
+    const body = el("div", "step-body");
+    (step.body || []).forEach(block => body.append(renderBlock(block)));
+    if (step.chart) body.append(renderChart());
+    if (step.tool) renderTool(body);
+    if (step.letters) {
+      const grid = el("div", "letters");
+      step.letters.forEach(l => {
+        const b = button("", undefined, () => speak(l.ch));
+        b.append(ko("b", "", l.ch), el("small", "", l.kana || l.read));
+        grid.append(b);
+      });
+      body.append(grid);
+      const btns = el("div", "step-btns");
+      btns.append(button("big-btn", "① 1文字ずつ覚える", () => startStudy(step)), button("big-btn sub", "② クイズでたしかめる", () => startLetterQuiz(step)));
+      body.append(btns);
+      body.append(el("h4", "", "ここまでの文字で読める単語"), el("p", "", "まず自分で読んでから、押して答えを見てください。"));
+      const cards = el("div", "word-cards");
+      step.words.forEach(([text, jp]) => {
+        const small = el("small", "", "？");
+        const b = button("", undefined, () => { small.textContent = `${toKana(text)}（${jp}）`; speak(text); });
+        b.append(ko("b", "", text), small);
+        cards.append(b);
+      });
+      body.append(cards);
+    } else if (!step.extra) {
+      const btns = el("div", "step-btns");
+      if (step.particles) btns.append(button("big-btn", "🧩 助詞クイズで練習", startParticleQuiz));
+      if (!stepsDone[step.id]) btns.append(button("big-btn" + (step.particles ? " sub" : ""), "読んだ", () => {
+        markStep(step.id);
+        const next = letterSteps.includes(step) && nextStep();
+        if (next) showStep(next.id);
+        else { openStep = null; renderContent(); }
+      }));
+      body.append(btns);
+    }
+    return body;
+  }
+
+  function renderBlock(b) {
+    if (b.p) { const p = el("p"); p.innerHTML = b.p; return p; }
+    if (b.h) return el("h4", "", b.h);
+    if (b.ex) return sayRow(b.ex[0], b.ex[1]);
+    if (b.build) return renderBuild(b.build);
+    if (b.words) {
+      const s = el("div", "sentence");
+      b.words.forEach(([text, jp]) => {
+        const w = button("", undefined, () => speak(text));
+        w.append(ko("b", "", text), el("small", "", toKana(text)), el("small", "", jp));
+        s.append(w);
+      });
+      return s;
+    }
+    const wrap = el("div", "scroll-x"), table = el("table", "lesson-table");
+    b.table.forEach((cells, r) => {
+      const tr = el("tr");
+      cells.forEach((text, c) => {
+        const cell = el(r === 0 || c === 0 ? "th" : "td", "", r === 0 || c === 0 ? text : undefined);
+        if (r && c) {
+          const k = button("", undefined, () => speak(text));
+          k.append(ko("span", "", text), el("small", "", text === "예요" ? "エヨ" : toKana(text)));
+          cell.append(k);
+        }
+        tr.append(cell);
+      });
+      table.append(tr);
+    });
+    wrap.append(table);
+    return wrap;
+  }
+
+  // 1文字を部品に分けて見せる：ㄴ ＋ ㅏ ＝ 나
+  function renderBuild(ch) {
+    const { L, V, T } = splitHangul(ch);
+    const b = button("build", undefined, () => speak(ch));
+    const part = (cls, text, name) => { const s = ko("span", "part " + cls, text); s.append(el("small", "", name)); return s; };
+    b.append(part("c", L, L === "ㅇ" ? "音なし" : "子音"), el("span", "", "＋"), part("v", V, "母音"));
+    if (T) b.append(el("span", "", "＋"), part("b", T, "パッチム"));
+    b.append(el("span", "", "＝"), part("", ch, toKana(ch)));
+    return b;
+  }
+
+  function renderChart() {
+    const vowels = [..."ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅔ"], wrap = el("div", "scroll-x"), table = el("table", "chart"), top = el("tr");
+    top.append(el("th"), ...vowels.map(v => ko("th", "", v)));
+    table.append(top);
+    [..."ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅎㅊㅋㅌㅍㄲㄸㅃㅆㅉ"].forEach(c => {
+      const tr = el("tr");
+      tr.append(ko("th", "", c));
+      vowels.forEach(v => {
+        const ch = String.fromCharCode(0xac00 + (HANGUL_L.indexOf(c) * 21 + HANGUL_V.indexOf(v)) * 28);
+        const td = el("td"), b = button("", undefined, () => speak(ch));
+        b.append(ko("span", "", ch), el("small", "", toKana(ch)));
+        td.append(b);
+        tr.append(td);
+      });
+      table.append(tr);
+    });
+    wrap.append(table);
+    return wrap;
+  }
+
+  function renderTool(body) {
+    body.append(el("p", "", "歌詞やドラマのセリフ、看板の文字などを貼り付けると、読み方がカタカナで出ます。意味は出ません。"));
+    const input = ko("textarea");
+    input.id = "toolInput";
+    input.placeholder = "안녕하세요";
+    const out = el("div");
+    out.id = "toolOut";
+    const show = () => { out.textContent = input.value.split("\n").map(toKana).join("\n"); };
+    input.addEventListener("input", show);
+    const row = el("div", "detail-btns");
+    row.append(button("play-btn", "🔊 聞く", () => { if (input.value.trim()) speak(input.value); }), button("control-btn", "🐢 ゆっくり", () => { if (input.value.trim()) speak(input.value, true); }), button("control-btn", "消す", () => { input.value = ""; show(); }));
+    body.append(input, out, row);
+  }
+
+  // --- 全画面の出し入れ（出している間は、後ろの一覧が動かないようにする） ---
+  function openFull(id) { $("toast").hidden = true; $(id).style.display = "flex"; document.body.classList.add("locked"); }
+  function closeFull(id) { $(id).style.display = "none"; document.body.classList.remove("locked"); stopSpeaking(); }
+
+  // --- 文字を1つずつ覚える ---
+  let study = null;                   // { step, i }
+  function startStudy(step) {
+    study = { step, i: 0 };
+    openFull("studyOverlay");
+    showStudy();
+  }
+  function showStudy() {
+    const { step, i } = study, l = step.letters[i];
+    $("studyTitle").textContent = `${step.title}　${i + 1} / ${step.letters.length}`;
+    $("studyBar").style.width = `${(i + 1) / step.letters.length * 100}%`;
+    const row = el("div", "pill-row");
+    row.append(button("pill", "🔊 もう一度", () => speak(l.ch)), button("pill", "🐢 ゆっくり", () => speak(l.ch, true)));
+    const big = button("study-ch", l.ch, () => speak(l.ch));
+    big.lang = "ko";
+    $("studyCard").replaceChildren(big, el("div", "study-read", l.kana || l.read), renderBuild(l.ch), el("div", "study-tip", l.tip), row);
+    $("studyCard").scrollTop = 0;
+    $("studyPrev").style.visibility = i ? "visible" : "hidden";
+    $("studyNext").textContent = i + 1 < step.letters.length ? "次の文字" : "クイズへ";
+    speak(l.ch);
+  }
+  $("studyPrev").addEventListener("click", () => { study.i--; showStudy(); });
+  $("studyNext").addEventListener("click", () => {
+    if (study.i + 1 < study.step.letters.length) { study.i++; showStudy(); return; }
+    closeFull("studyOverlay");
+    startLetterQuiz(study.step);
+  });
+  $("studyQuit").addEventListener("click", () => closeFull("studyOverlay"));
+
+  // --- 文字クイズ・助詞クイズ（選ぶとすぐ正解がわかる4択） ---
+  // 問題：{ kind, node(), say, choices: [[表示, 小さい字]], answer, note, blank }
+  let mini = null;
+  function runMini(title, questions, opts) {
+    mini = { title, questions, all: opts.all || questions, i: 0, ok: 0, wrong: [], make: opts.make, onPass: opts.onPass, after: opts.after, retry: !!opts.retry };
+    $("miniTitle").textContent = title;
+    openFull("miniOverlay");
+    showMini();
+  }
+  function showMini() {
+    const q = mini.questions[mini.i];
+    $("miniBar").style.width = `${mini.i / mini.questions.length * 100}%`;
+    $("miniProgress").textContent = `${mini.i + 1} / ${mini.questions.length} 問`;
+    $("miniQuestion").replaceChildren(...q.nodes());
+    $("miniNote").replaceChildren();
+    $("miniJudge").replaceChildren();
+    const box = $("miniChoices");
+    box.style.display = "";
+    box.className = "choices" + (q.bigChoices ? " big" : q.choices.some(c => c[0].length > 9) ? " long" : "");
+    box.replaceChildren(...shuffled(q.choices).map(([label, small]) => {
+      const b = button("", undefined, () => answerMini(q, label, b));
+      b.dataset.value = label;
+      b.append(/[가-힣]/.test(label) ? ko("span", "", label) : el("span", "", label));
+      if (small) b.append(el("small", "", small));
+      return b;
+    }));
+    if (q.listen) speak(q.say);
+  }
+  function answerMini(q, choice, btn) {
+    if ($("miniJudge").children.length) return; // 回答済み
+    const ok = choice === q.answer;
+    if (!mini.retry) logAnswer(ok);
+    if (ok) mini.ok++; else { mini.wrong.push(q); btn.classList.add("wrong"); }
+    [...$("miniChoices").children].forEach(b => { if (b.dataset.value === q.answer) b.classList.add("correct"); });
+    if (q.onAnswer) q.onAnswer(ok);
+    $("miniNote").replaceChildren(el("div", ok ? "ok" : "ng", ok ? "⭕ 正解！" : "❌ 正解は「" + q.answer + "」"), el("div", "", q.note || ""));
+    speak(q.say);
+    const next = button("wide", "次へ", () => {
+      mini.i++;
+      if (mini.i < mini.questions.length) showMini(); else finishMini();
+    });
+    $("miniJudge").append(next);
+  }
+  function finishMini() {
+    stopSpeaking();
+    const m = mini, total = m.questions.length;
+    // 文字のステップは、8割以上正解するか、間違えた問題を全部正解しなおしたらクリア
+    const passed = m.onPass && (m.retry ? !m.wrong.length : m.ok / total >= 0.8);
+    if (passed) m.onPass();
+    $("miniBar").style.width = "100%";
+    $("miniProgress").textContent = "";
+    const box = el("div", "mini-result", `${total}問中 ${m.ok}問 正解！`);
+    if (m.onPass) box.append(el("small", "", passed ? "🎉 このステップはクリアです" : "8割正解でクリア。間違えた問題をもう一度やってみましょう。"));
+    $("miniQuestion").replaceChildren(box);
+    $("miniNote").replaceChildren();
+    $("miniChoices").replaceChildren();
+    const btns = [];
+    const add = (label, color, fn) => { const b = button("", label, fn); b.style.background = color; b.style.gridColumn = "1 / -1"; btns.push(b); };
+    if (m.wrong.length) add(`間違えた${m.wrong.length}問をもう一度`, "#c77700", () => runMini(m.title, shuffled(m.wrong), { ...m, retry: true }));
+    const after = passed && m.after && m.after();
+    if (after) add(after[0], "var(--blue)", () => { closeMini(); after[1](); });
+    if (!m.wrong.length && !after) add("もう一度", "var(--blue)", () => runMini(m.title, m.make(), { ...m, retry: false }));
+    add("終わる", "#5a5f6b", closeMini);
+    $("miniJudge").replaceChildren(...btns);
+  }
+  function closeMini() { closeFull("miniOverlay"); renderContent(); }
+  $("miniQuit").addEventListener("click", closeMini);
+
+  const pickOthers = (pool, answer, n) => shuffled([...new Set(pool)].filter(x => x !== answer)).slice(0, n);
+  function letterQuestions(step) {
+    const at = STEPS.indexOf(step), before = STEPS.slice(0, at).filter(s => s.letters);
+    const known = [...before, step].flatMap(s => s.letters), knownWords = [...before, step].flatMap(s => s.words);
+    const readOf = l => ({
+      nodes: () => [ko("div", "mini-big", l.ch), el("div", "q-kana", "読み方は？")],
+      say: l.ch, answer: l.read, note: l.tip,
+      choices: [l.read, ...near(l, known.map(x => x.read), step.letters.map(x => x.read), l.read)].map(c => [c])
+    });
+    // 音を聞いて文字を選ぶ。同じ音の文字（애 と 에 など）は、選択肢に一緒に出さない
+    const hearOf = l => {
+      const differ = list => list.filter(x => x.read !== l.read).map(x => x.ch);
+      return {
+        listen: true, bigChoices: true,
+        nodes: () => [button("listen-btn", "🔊", () => speak(l.ch)), el("p", "listen-cap", "聞こえた文字はどれ？")],
+        say: l.ch, answer: l.ch, note: `${l.kana || l.read}。${l.tip}`,
+        choices: [l.ch, ...near(l, differ(known), differ(step.letters), l.ch)].map(c => [c])
+      };
+    };
+    const wordOf = ([text, jp]) => ({
+      nodes: () => [ko("div", "mini-word", text), el("div", "q-kana", "読み方は？")],
+      say: text, answer: toKana(text), note: `${text} ＝ ${jp}`,
+      choices: [toKana(text), ...pickOthers(knownWords.map(w => toKana(w[0])), toKana(text), 3)].map(c => [c])
+    });
+    // まぎらわしいように、同じステップの文字から先に選ぶ
+    function near(l, pool, same, answer) {
+      const first = pickOthers(same, answer, 3);
+      return [...first, ...pickOthers(pool.filter(x => !first.includes(x)), answer, 3)].slice(0, 3);
+    }
+    const old = shuffled(before.flatMap(s => s.letters)).slice(0, 3).map(readOf);
+    const letters = step.letters.flatMap(l => noVoice ? [readOf(l)] : [readOf(l), hearOf(l)]);
+    return [...shuffled([...letters, ...old]), ...shuffled(step.words).slice(0, 4).map(wordOf)];
+  }
+  function startLetterQuiz(step) {
+    runMini(step.title, letterQuestions(step), {
+      make: () => letterQuestions(step),
+      onPass: () => markStep(step.id),
+      after: () => { const next = nextStep(); return next ? [`次へ：${next.title}`, () => showStep(next.id)] : null; }
+    });
+  }
+
+  function particleQuestions() {
+    return shuffled(PARTICLE_QUIZ).slice(0, 10).map(q => {
+      const [before, after] = q.ko.split("___"), full = q.ko.replace("___", q.answer);
+      let blank, kana;
+      return {
+        nodes: () => {
+          const line = ko("div", "mini-sentence");
+          blank = el("span", "blank", "\u00a0");
+          line.append(before, blank, after);
+          kana = el("div", "q-kana", `${toKana(before)}＿＿${toKana(after)}`);
+          return [el("div", "", q.jp), line, kana];
+        },
+        onAnswer: ok => { blank.textContent = q.answer; blank.classList.toggle("wrong", !ok); kana.textContent = toKana(full); },
+        say: full, answer: q.answer, note: q.note,
+        choices: q.choices.map(c => [c, c === "예요" ? "エヨ" : toKana(c)])
+      };
+    });
+  }
+  function startParticleQuiz() { runMini("助詞クイズ", particleQuestions(), { make: particleQuestions }); }
+
+  // --- 単語クイズ：設定 ---
+  // form：card＝めくって自分で判定、choice＝4択、listen＝音だけ聞いて意味を4択、read＝ハングルを見て読みを4択
+  const FORMS = { choice: ["4択", "選ぶ"], card: ["カード", "めくる"], listen: ["聞き取り", "音だけ"], read: ["読み", "文字→カナ"] };
+  const DIRS = { jk: "日 → 韓", kj: "韓 → 日", mix: "ランダム" };
+  const prefs = { form: "choice", scope: "basic", dir: "kj", kana: true, count: 10, ...store.get("quizPrefs", {}) };
+  const quizSheet = $("quizSheet");
+
+  function wordsInScope(scope) {
+    if (scope === "all") return words;
+    if (scope === "basic") return words.filter(w => w.basic);
+    if (scope === "weak") return words.filter(w => isWeak(w.key));
+    if (scope === "due") return dueKeys().map(k => byKey.get(k));
+    if (scope === "new") return Object.keys(newWords).sort((a, b) => newWords[b] - newWords[a]).map(k => byKey.get(k));
+    return listOrder || wordsOf(currentType);
+  }
+  function renderSeg(id, options, value, onPick) {
+    $(id).replaceChildren(...options.map(([v, label, sub, disabled]) => {
+      const b = button(v === value ? "on" : "", label, () => { onPick(v); renderQuizSheet(); });
+      if (sub) b.append(el("small", "", sub));
+      b.disabled = !!disabled;
+      b.setAttribute("aria-pressed", v === value);
+      return b;
+    }));
+  }
+  function renderQuizSheet() {
+    const size = {};
+    ["tab", ...Object.keys(SCOPES)].forEach(s => { size[s] = wordsInScope(s).length; });
+    if (!size[prefs.scope]) prefs.scope = size.tab ? "tab" : "basic";
+    if (noVoice && prefs.form === "listen") prefs.form = "choice";
+    const scope = prefs.scope;
+    renderSeg("formSeg", Object.entries(FORMS).map(([k, [label, sub]]) => [k, label, sub, k === "listen" && noVoice]), prefs.form, v => { prefs.form = v; });
+    renderSeg("scopeSeg", [
+      ["basic", "基本の単語", `${size.basic}語`],
+      ["tab", currentType === "intro" ? "タブ" : TYPES[currentType], `${size.tab}語`, !size.tab],
+      ["all", "全体", `${size.all}語`],
+      ["due", "今日の復習", `${size.due}語`, !size.due],
+      ["weak", "苦手", `${size.weak}語`, !size.weak],
+      ["new", "新しい単語", `${size.new}語`, !size.new]
+    ], scope, v => { prefs.scope = v; });
+    $("scopeNote").textContent = scopeNote(scope);
+    $("dirRow").hidden = prefs.form === "listen" || prefs.form === "read";
+    $("kanaRow").hidden = $("dirRow").hidden;
+    renderSeg("dirSeg", Object.entries(DIRS), prefs.dir, v => { prefs.dir = v; });
+    renderSeg("kanaSeg", [[true, "見せる", "文字に慣れるまで"], [false, "かくす", "文字を読む練習にも"]], prefs.kana, v => { prefs.kana = v; });
+    renderSeg("countSeg", [[10, "10問"], [20, "20問"], [50, "50問"], [0, "全部"]], prefs.count, v => { prefs.count = v; });
+    const n = prefs.count ? Math.min(prefs.count, size[scope]) : size[scope];
+    $("startQuizBtn").textContent = `${n}問 はじめる`;
+    $("startQuizBtn").disabled = !n;
+    store.set("quizPrefs", prefs);
+    // 途中のクイズ
+    $("savedQuizList").replaceChildren(...savedQuizzes().map(({ slot, state }) => {
+      const row = el("div", "saved-quiz"), go = button("go", "続きから再開", () => { closeQuizSheet(); resumeQuiz(slot); });
+      go.append(el("small", "", describeQuiz(state)));
+      row.append(go, button("del", "消す", () => {
+        if (!confirm(`途中のクイズ（${describeQuiz(state)}）を消しますか？`)) return;
+        store.del(slot);
+        updateBottomBar();
+        renderQuizSheet();
+      }));
+      return row;
+    }));
+  }
+  function scopeNote(scope) {
+    const today = todayNumber(), due = Object.keys(srs).filter(k => byKey.has(k)).map(k => srs[k][1]);
+    if (scope === "basic") return "最初に覚えると役に立つ単語です。一覧では「基本」の印が付いています。";
+    if (scope === "new") return `最近${NEW_DAYS}日のあいだに足した単語です。`;
+    if (scope === "due") return "正解すると次に出るまでの日数がのび、間違えると明日また出ます。";
+    if (!due.length) return "クイズで答えた単語は、1日後・3日後・1週間後…と間をあけて「今日の復習」に出ます。";
+    const next = Math.min(...due);
+    if (next <= today) return "";
+    return `今日の復習はありません。次は${next - today === 1 ? "明日" : `${next - today}日後`}（${due.filter(d => d === next).length}語）。`;
+  }
+  function openQuizSheet() { renderQuizSheet(); quizSheet.style.display = "flex"; }
+  function closeQuizSheet() { quizSheet.style.display = "none"; }
+  $("openQuizBtn").addEventListener("click", openQuizSheet);
+  $("quizSheetClose").addEventListener("click", closeQuizSheet);
+  quizSheet.addEventListener("click", e => { if (e.target === quizSheet) closeQuizSheet(); });
+  $("startQuizBtn").addEventListener("click", startQuiz);
+
+  // --- 単語クイズ：保存する場所。「全部」の長いクイズと短いクイズは別々に残す ---
+  const SLOTS = ["quiz", "quizMini"];
+  const REVIEW_EVERY = 10;            // 何問おきに、間違えた問題を解き直すか
+  let quiz = null, quizSlot = SLOTS[0];
+  const savedQuizzes = () => SLOTS.map(slot => ({ slot, state: store.get(slot, null) }))
+    .filter(s => s.state && s.state.list && s.state.list.some(q => byKey.has(q.key))).sort((a, b) => (b.state.savedAt || 0) - (a.state.savedAt || 0));
+  const scopeName = q => (SCOPES[q.scope] || [TYPES[q.scope]])[0];
+  const formName = q => q.form === "choice" ? `4択 ${DIRS[q.dir]}` : q.form === "card" ? DIRS[q.dir] : FORMS[q.form][0];
+  const describeQuiz = q => `${scopeName(q)} ・ ${formName(q)} ・ ${q.final ? "全体復習 " : ""}${Math.min(q.i + 1, q.list.length)} / ${q.list.length}問`;
+  function saveQuiz() {
+    quiz.savedAt = Date.now();
+    if (!store.set(quizSlot, quiz) && !saveQuiz.warned) { saveQuiz.warned = true; toast("⚠ クイズの途中経過を保存できませんでした"); }
+  }
+  function updateBottomBar() {
+    $("resumeQuizBtn").hidden = !savedQuizzes().length;
+    const n = dueKeys().length;
+    $("openQuizBtn").replaceChildren(currentType === "intro" ? "単語クイズ" : "クイズ", ...(n ? [el("small", "", `今日の復習 ${n}`)] : []));
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) updateBottomBar(); });
+
+  // --- 単語クイズ：開始・再開・終了 ---
+  function startQuiz() {
+    const { scope, count, form, dir, kana } = prefs, pool = wordsInScope(scope);
+    if (!pool.length) return;
+    // 問題数を決めたとき、今日の復習は予定の日が古いもの、新しい単語は足した日が新しいものから選ぶ
+    const ordered = scope === "due" || scope === "new";
+    const picked = count ? (ordered ? shuffled(pool.slice(0, count)) : shuffled(pool).slice(0, count)) : shuffled(pool);
+    const slot = picked.length < pool.length || ["weak", "due", "new"].includes(scope) ? SLOTS[1] : SLOTS[0];
+    const old = savedQuizzes().find(s => s.slot === slot);
+    if (old && !confirm(`途中のクイズがあります。\n\n${describeQuiz(old.state)}\n\nこれを消して、新しく始めますか？`)) return;
+    quizSlot = slot;
+    quiz = {
+      form, dir, kana, scope: scope === "tab" ? currentType : scope,
+      list: picked.map(w => ({ key: w.key, d: dir === "mix" ? (Math.random() < 0.5 ? "jk" : "kj") : dir })),
+      i: 0, wrong: [], batch: [], review: null, final: false
+    };
+    answered.clear();
+    saveQuiz();
+    closeQuizSheet();
+    openFull("quizOverlay");
+    showQuestion();
+  }
+  function resumeQuiz(slot) {
+    quiz = store.get(slot, null);
+    if (!quiz) return;
+    quizSlot = slot;
+    answered.clear();
+    // 単語帳から消えた単語は飛ばす
+    const alive = key => byKey.has(key);
+    const passed = quiz.list.slice(0, quiz.i).filter(q => !alive(q.key)).length;
+    quiz.list = quiz.list.filter(q => alive(q.key));
+    quiz.i = Math.min(quiz.i - passed, quiz.list.length - 1);
+    quiz.wrong = quiz.wrong.filter(alive);
+    quiz.batch = quiz.batch.filter(alive);
+    if (quiz.review) {
+      quiz.review.list = quiz.review.list.filter(alive);
+      quiz.review.wrong = quiz.review.wrong.filter(alive);
+      quiz.review.i = Math.min(quiz.review.i, quiz.review.list.length - 1);
+      if (!quiz.review.list.length) quiz.review = null;
+    }
+    openFull("quizOverlay");
+    showQuestion();
+  }
+  $("resumeQuizBtn").addEventListener("click", () => { const latest = savedQuizzes()[0]; if (latest) resumeQuiz(latest.slot); });
+  function closeQuiz() {
+    closeFull("quizOverlay");
+    quiz = null;
+    renderContent(); // 苦手の印を付け直す
+  }
+  $("tempQuitBtn").addEventListener("click", () => { saveQuiz(); closeQuiz(); toast("途中まで保存しました"); });
+  $("quitQuizBtn").addEventListener("click", () => {
+    if (!confirm("クイズをやめて、途中経過を消しますか？\n（あとで続ける場合は「一時離脱」を押してください）")) return;
+    store.del(quizSlot);
+    closeQuiz();
+  });
+
+  // --- 単語クイズ：問題表示 ---
+  const currentKey = () => quiz.review ? quiz.review.list[quiz.review.i] : quiz.list[quiz.i].key;
+  const currentItem = () => byKey.get(currentKey());
+  const currentDir = () => quiz.form === "listen" || quiz.form === "read" ? "kj" : quiz.list.find(q => q.key === currentKey()).d;
+  const isCard = () => quiz.form === "card";
+  let choiceCorrect = false;
+
+  // 訳を1つずつの意味に分ける。同じ意味の単語が、不正解の選択肢に入らないようにするため
+  const meaningsOf = jp => jp.replace(/（[^）]*）/g, "").split(/[、・]/).map(s => s.replace(/[〜？！。だですます]+$/, "").trim()).filter(Boolean);
+  const overlaps = (a, b) => { const m = meaningsOf(a.jp); return meaningsOf(b.jp).some(x => m.includes(x)); };
+  function choicesFor(item, dir) {
+    const show = w => quiz.form === "read" ? w.kana : dir === "jk" ? w.ko : w.jp;
+    const seen = new Set([show(item)]);
+    const usable = w => w !== item && !overlaps(w, item) && w.ko !== item.ko && w.kana !== item.kana && !seen.has(show(w)) && seen.add(show(w));
+    // 同じタブの、長さが近い単語から選ぶ（答えが長さでわからないように）
+    const near = shuffled(wordsOf(item.type).filter(usable)).sort((a, b) => Math.abs(show(a).length - show(item).length) - Math.abs(show(b).length - show(item).length));
+    const others = shuffled(near.slice(0, 8)).slice(0, 3);
+    return shuffled([item, ...others]).map(w => ({ w, text: show(w) }));
+  }
+
+  function showQuestion() {
+    const item = currentItem(), dir = currentDir(), list = quiz.review ? quiz.review.list : quiz.list, i = quiz.review ? quiz.review.i : quiz.i;
+    $("quizModeLabel").textContent = `${scopeName(quiz)} ・ ${formName(quiz)}`;
+    $("quizModeLabel").style.setProperty("--mode-color", `color-mix(in srgb, ${SCOPES[quiz.scope] ? SCOPES[quiz.scope][1] : COLORS[quiz.scope]} 72%, #000)`);
+    $("quizBar").style.width = `${i / list.length * 100}%`;
+    $("quizProgress").textContent = (quiz.final ? "📚 全体復習 " : quiz.review ? "復習 " : "") + `${i + 1} / ${list.length} 問`;
+    $("quizProgress").className = "progress" + (quiz.final ? " final-review" : quiz.review ? " review" : "");
+
+    const q = $("quizQuestion");
+    q.replaceChildren();
+    if (quiz.form === "listen") {
+      q.append(button("listen-btn", "🔊", () => speak(speechText(item))), el("p", "listen-cap", "聞こえた言葉の意味は？"));
+    } else if (dir === "kj") {
+      q.append(ko("div", "q-main", item.ko), el("div", "q-kana", quiz.form === "read" ? "読み方は？" : quiz.kana ? item.kana : ""));
+      if (quiz.form !== "read") { const r = el("div", "pill-row"); r.append(button("pill", "🔊 聞く", () => speak(speechText(item)))); q.append(r); }
+    } else {
+      q.append(el("div", "q-main", item.jp));
+      // どのタブの単語か（同じ訳の単語がいくつもあるときのヒント）
+      if (isCard() && SCOPES[quiz.scope]) {
+        const h = el("div", "q-hint"), b = button("control-btn", "💡 ヒント", () => {
+          const s = el("span", "", TYPES[item.type]);
+          s.style.setProperty("--hint-color", `color-mix(in srgb, ${COLORS[item.type]} 72%, #000)`);
+          b.replaceWith(s);
+        });
+        h.append(b);
+        q.append(h);
+      }
+    }
+    $("quizAnswer").replaceChildren();
+    $("quizCard").scrollTop = 0;
+
+    const box = $("quizChoices");
+    box.replaceChildren();
+    if (!isCard()) {
+      const choices = choicesFor(item, dir);
+      box.className = "choices" + (choices.some(c => c.text.length > 12) ? " long" : "");
+      choices.forEach(({ w, text }) => {
+        const b = button("", undefined, () => answerChoice(w === item, b));
+        b.dataset.key = w.key;
+        b.append(dir === "jk" ? ko("span", "", text) : el("span", "", text));
+        if (dir === "jk" && quiz.kana) b.append(el("small", "", w.kana));
+        box.append(b);
+      });
+    }
+    box.style.display = isCard() ? "none" : "";
+    showJudge(isCard() ? ["showAnswerBtn"] : []);
+    $("prevBtn").style.visibility = i > 0 ? "visible" : "hidden";
+    if (quiz.form === "listen") speak(speechText(item));
+  }
+  function showJudge(ids) { ["showAnswerBtn", "wrongBtn", "rightBtn", "choiceNextBtn"].forEach(id => { $(id).hidden = !ids.includes(id); }); }
+
+  function showAnswer() {
+    const item = currentItem(), kj = currentDir() === "kj", a = $("quizAnswer");
+    a.replaceChildren();
+    // 聞き取りでは韓国語をまだ見せていないので、答えと一緒に出す
+    if (quiz.form === "listen") a.append(ko("div", "a-main", item.ko), el("div", "a-kana", item.kana), el("div", "a-sub", item.jp));
+    else if (quiz.form === "read") a.append(el("div", "a-main", item.kana), el("div", "a-kana", item.jp));
+    else if (kj) a.append(el("div", "a-main", item.jp), el("div", "a-kana", quiz.kana ? "" : item.kana)); // 問題に読みが出ていれば、くり返さない
+    else a.append(ko("div", "a-main", item.ko), el("div", "a-kana", item.kana));
+    if (item.yo) a.append(el("div", "a-sub", `会話では ${item.yo}（${toKana(item.yo)}）`));
+    const row = el("div", "pill-row");
+    row.append(button("pill", "🔊 もう一度", () => speak(speechText(item))), button("pill", "🐢 ゆっくり", () => speak(speechText(item), true)));
+    a.append(row);
+    if (autoPlay) speak(speechText(item));
+  }
+  $("showAnswerBtn").addEventListener("click", () => { showAnswer(); showJudge(["wrongBtn", "rightBtn"]); });
+  $("quizCard").addEventListener("click", e => { if (!e.target.closest("button") && !$("showAnswerBtn").hidden) $("showAnswerBtn").click(); });
+  function answerChoice(ok, btn) {
+    if (!$("choiceNextBtn").hidden) return; // 回答済み
+    choiceCorrect = ok;
+    if (!ok) btn.classList.add("wrong");
+    [...$("quizChoices").children].forEach(b => { if (b.dataset.key === currentKey()) b.classList.add("correct"); });
+    showAnswer();
+    showJudge(["choiceNextBtn"]);
+  }
+
+  let autoPlay = store.get("autoPlay", true);
+  function updateAutoPlayBtn() { $("autoPlayBtn").textContent = autoPlay ? "ON" : "OFF"; $("autoPlayBtn").classList.toggle("on", autoPlay); }
+  $("autoPlayBtn").addEventListener("click", () => { autoPlay = !autoPlay; store.set("autoPlay", autoPlay); updateAutoPlayBtn(); });
+  updateAutoPlayBtn();
+
+  // --- 単語クイズ：答えの記録と、次の問題 ---
+  const answered = new Map();         // key → { srs: 答える前の記録, ok: 前の結果 }。「前へ」で答え直したときに数え直すため
+  function record(key, ok) {
+    const first = !answered.has(key), a = answered.get(key) || { srs: srs[key] || null };
+    logAnswer(ok, first ? undefined : a.ok);
+    a.ok = ok;
+    answered.set(key, a);
+    srs[key] = nextSrs(a.srs, ok);
+    store.set("srs", srs);
+  }
+  function judge(ok) {
+    const key = currentKey(), r = quiz.review;
+    if (r) {
+      r.wrong = r.wrong.filter(k => k !== key);
+      if (!ok) r.wrong.push(key);
+      advanceReview();
+      return;
+    }
+    const wasWrong = quiz.wrong.includes(key);
+    quiz.wrong = quiz.wrong.filter(k => k !== key);
+    quiz.batch = quiz.batch.filter(k => k !== key);
+    if (!ok) { quiz.wrong.push(key); quiz.batch.push(key); setWeak(key, true); }
+    // 苦手クイズで1回目に正解したら外す。「不正解」の押し間違いを直したときも外す
+    else if (!quiz.final && (quiz.scope === "weak" || wasWrong)) setWeak(key, false);
+    if (!quiz.final) record(key, ok);
+    advance();
+  }
+  $("wrongBtn").addEventListener("click", () => judge(false));
+  $("rightBtn").addEventListener("click", () => judge(true));
+  $("choiceNextBtn").addEventListener("click", () => judge(choiceCorrect));
+  $("prevBtn").addEventListener("click", () => {
+    if (quiz.review) quiz.review.i--; else quiz.i--;
+    showQuestion();
+  });
+
+  // 区切りか最後の問題で、間違いがあれば復習タイム
+  function advance() {
+    const last = quiz.i + 1 >= quiz.list.length;
+    if (quiz.batch.length && !quiz.final && !(last && quiz.list.length <= REVIEW_EVERY) && ((quiz.i + 1) % REVIEW_EVERY === 0 || last)) {
+      quiz.review = { list: shuffled(quiz.batch), i: 0, wrong: [] };
+      quiz.batch = [];
+      saveQuiz();
+      notice("🔄", "復習タイム！", "間違えた問題を解き直しましょう。", [["復習をはじめる", "#007bff", showQuestion]]);
+      return;
+    }
+    goNext();
+  }
+  function goNext() {
+    quiz.i++;
+    if (quiz.i >= quiz.list.length) { finishQuiz(); return; }
+    saveQuiz();
+    showQuestion();
+  }
+  function advanceReview() {
+    const r = quiz.review;
+    r.i++;
+    if (r.i < r.list.length) { saveQuiz(); showQuestion(); return; }
+    if (r.wrong.length) {
+      quiz.review = { list: shuffled(r.wrong), i: 0, wrong: [] };
+      saveQuiz();
+      notice("🔁", "もう一回！", "間違えた問題を完璧にしましょう。", [["再復習スタート", "#c77700", showQuestion]]);
+      return;
+    }
+    quiz.review = null;
+    notice("✨", "復習完了！", "バッチリですね。", [["次へ進む", "#28a745", goNext]]);
+  }
+  // 最後まで来たら、間違えた問題を全部正解するまで解き直す
+  function finishQuiz() {
+    const total = quiz.list.length, wrong = quiz.wrong.length;
+    if (wrong) {
+      const again = quiz.final;
+      quiz.list = shuffled(quiz.list.filter(q => quiz.wrong.includes(q.key)));
+      Object.assign(quiz, { i: 0, wrong: [], batch: [], final: true });
+      saveQuiz();
+      notice("📚", again ? "もう一回！" : `${total}問中 ${total - wrong}問 正解！`, again ? "まだ間違えた問題があります。もう一度解き直しましょう。" : `間違えた${wrong}問を、解き直しましょう。`,
+        [["解き直す", "#6f42c1", showQuestion], ["今日はここまで", "#5a5f6b", () => { store.del(quizSlot); closeQuiz(); }]]);
+      return;
+    }
+    const final = quiz.final;
+    store.del(quizSlot);
+    closeQuiz();
+    notice("🎉", final ? "全部クリア！" : "全問正解！", final ? "間違えた問題を全部解き直しました。おつかれさま！" : `${total}問、すべて正解しました。`, [["終了する", "#2f9e5b"]]);
+  }
+
+  // --- 設定と記録 ---
+  $("openInfoBtn").addEventListener("click", () => {
+    renderStudyStats();
+    refreshVoice();
+    $("voiceState").textContent = bestVoice ? `使っている声：${bestVoice.name}` : noVoice ? "この端末には韓国語の声が入っていないようです" : "端末の韓国語の声を使います";
+    $("backupStatus").textContent = "";
+    $("infoOverlay").style.display = "flex";
+  });
+  const closeInfo = () => { $("infoOverlay").style.display = "none"; };
+  $("infoCloseBtn").addEventListener("click", closeInfo);
+  $("infoOverlay").addEventListener("click", e => { if (e.target === $("infoOverlay")) closeInfo(); });
+  $("voiceTestBtn").addEventListener("click", () => speak("안녕하세요. 반갑습니다."));
+  $("weakListBtn").addEventListener("click", () => { closeInfo(); weakView = true; searchInput.value = ""; renderContent(); window.scrollTo(0, 0); });
+
+  // 控え：ファイルに書き出して、消えたときに読み込む。読み込みでは、今ある分を消さずに足りない分だけ足す
+  $("exportBtn").addEventListener("click", () => {
+    const now = new Date(), name = `韓国語単語帳の控え-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}.json`;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "korean", weak, srs, log: studyLog, steps: stepsDone })], { type: "application/json" }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    $("backupStatus").textContent = `「${name}」を書き出しました。`;
+  });
+  $("importBtn").addEventListener("click", () => $("importFile").click());
+  $("importFile").addEventListener("change", async e => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const isPair = v => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite);
+    try {
+      const data = JSON.parse(await file.text());
+      if (data.app !== "korean") throw new Error();
+      (Array.isArray(data.weak) ? data.weak : []).forEach(k => { if (byKey.has(k)) setWeak(k, true); });
+      for (const k in data.srs || {}) if (isPair(data.srs[k]) && byKey.has(k) && !srs[k]) srs[k] = data.srs[k];
+      for (const d in data.log || {}) if (isPair(data.log[d]) && /^\d+$/.test(d) && (!studyLog[d] || studyLog[d][0] < data.log[d][0])) studyLog[d] = data.log[d];
+      STEPS.concat(GRAMMAR).forEach(s => { if ((data.steps || {})[s.id]) stepsDone[s.id] = 1; });
+      store.set("srs", srs); store.set("log", studyLog); store.set("steps", stepsDone);
+      renderStudyStats();
+      renderContent();
+      $("backupStatus").textContent = "✅ 読み込みました。";
+    } catch (err) {
+      $("backupStatus").textContent = "読み込めませんでした。このアプリで書き出したファイルを選んでください。";
+    }
+  });
+
+  // --- オフライン対応（sw.js） ---
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+  renderContent();
+  if (justAdded) notice("🆕", "新しい単語が入りました", `${justAdded}語 増えています。`, [
+    ["新しい単語でクイズ", "#28a745", () => { prefs.scope = "new"; openQuizSheet(); }], ["あとで", "#5a5f6b"]
+  ]);
+})();
 </script>
-
 </body>
 </html>
