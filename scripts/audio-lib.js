@@ -13,7 +13,7 @@ const run = (code, result) => vm.runInNewContext(`${code}\n; (${result})`);
 
 const data = run(cut("const originalData = {", "\n};") + "\n};", "originalData");
 const toKana = run(cut("  const PRON_FIX = [", "  // --- 入門："), "toKana");
-const lessons = run(cut("  const CHART_ROWS = ", "  const TYPES = {"), "{ STEPS, GRAMMAR, PARTICLE_QUIZ, CHART_ROWS, CHART_COLS }");
+const lessons = run(cut("  const CHART_ROWS = ", "  const TYPES = {"), "{ STEPS, GRAMMAR, PARTICLE_QUIZ, CHART_ROWS, CHART_COLS, CHART_MIX }");
 const { formsOf, speechText } = run(cut("  function pastOf(yo)", "  // --- 音声："), "{ formsOf, speechText }");
 const { audioFile, VOICE_TEST } = run(cut("  const VOICE_TEST = ", "  let aiVoice = "), "{ audioFile, VOICE_TEST }");
 
@@ -39,6 +39,7 @@ function collectTexts() {
   });
   lessons.PARTICLE_QUIZ.forEach(q => add(q.ko.replace("___", q.answer)));
   lessons.CHART_ROWS.forEach(c => lessons.CHART_COLS.forEach(v => add(syllable(c, v))));
+  lessons.CHART_MIX.forEach(add);
   return [...texts];
 }
 function syllable(c, v) {

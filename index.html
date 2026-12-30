@@ -34,6 +34,7 @@
   #titleRow { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
   #homeBtn { padding: 6px 0; border: none; background: none; font-size: 19px; font-weight: bold; white-space: nowrap; }
   #appVersion { flex: 1; min-width: 0; overflow: hidden; font-size: 12px; color: var(--muted); }
+  #openChartBtn { flex: none; min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); font-size: 13px; }
   #openInfoBtn { width: 44px; height: 38px; padding: 6px 0 6px 12px; border: none; background: none; color: var(--blue); line-height: 0; }
   #openInfoBtn svg { width: 26px; height: 26px; }
   .tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
@@ -139,12 +140,20 @@
   .sentence button { flex: 1 0 auto; padding: 8px 10px; border: none; border-radius: 10px; background: var(--surface); }
   .sentence button b { display: block; font-size: 18px; color: var(--ink); }
   .sentence button small { display: block; font-size: 12.5px; color: var(--muted); }
-  .chart { border-collapse: separate; border-spacing: 3px; }
-  .chart th { min-width: 34px; font-size: 15px; color: #ffb74d; font-weight: bold; }
-  .chart th:first-child { position: sticky; left: 0; background: var(--bg); color: #8dbcff; }
-  .chart button { width: 46px; padding: 4px 0; border: none; border-radius: 8px; background: var(--surface); font-size: 19px; line-height: 1.2; }
-  .chart button small { display: block; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
-  .chart button:active { background: var(--blue); }
+  /* ハングル早見表：上に押した文字を大きく出し、下の表は画面の幅に収める */
+  #chartShow .build { margin: 10px 0; padding: 8px; }
+  #chartShow .pill-row { margin: 0 0 10px; }
+  #chartScroll { flex: 1; min-height: 0; margin: 0 -8px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .chart { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 1px 2px; }
+  .chart th { height: 30px; padding: 0; background: var(--bg); font-size: 17px; font-weight: bold; color: #ffb74d; }
+  .chart tr:first-child th { position: sticky; top: 0; z-index: 1; }
+  .chart th.c { color: #8dbcff; }
+  .chart td { padding: 0; }
+  .chart button { width: 100%; height: 42px; padding: 0; border: none; border-radius: 6px; background: var(--surface); font-size: 18px; line-height: 1.15; }
+  .chart button small { display: block; font-size: 9.5px; letter-spacing: -0.8px; color: var(--muted); white-space: nowrap; }
+  .chart small.l3 { font-size: 7.5px; } .chart small.l4 { font-size: 6px; }
+  .chart button.on { background: var(--blue); } .chart button.on small { color: #fff; }
+  .chart .group { height: auto; padding: 14px 8px 4px; font-size: 13px; text-align: left; color: var(--muted); }
   #toolInput { display: block; width: 100%; min-height: 84px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 18px; }
   #toolOut { min-height: 28px; margin: 10px 0; font-size: 18px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
 
@@ -274,7 +283,8 @@
   <div id="titleRow">
     <button id="homeBtn" title="入門の画面に戻る">📗 韓国語単語帳</button>
     <!-- バージョン：アプリの見た目や動きを変えたら、ここの数字を上げる -->
-    <span id="appVersion">v2.1.1</span>
+    <span id="appVersion">v2.2.0</span>
+    <button id="openChartBtn">早見表</button>
     <button id="openInfoBtn" aria-label="設定と記録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10.2"/><line x1="12" y1="10.5" x2="12" y2="17"/><line x1="10" y1="17" x2="14" y2="17"/><line x1="10.5" y1="10.5" x2="12" y2="10.5"/><circle cx="12" cy="7" r="1" fill="currentColor" stroke="none"/></svg></button>
   </div>
   <div class="tabs" id="tabs"></div>
@@ -360,6 +370,15 @@
       <button id="studyPrev" style="background:#5a5f6b;">‹ 前の文字</button>
       <button id="studyNext" style="background:var(--blue);">次の文字</button>
     </div>
+  </div>
+</div>
+
+<!-- ハングル早見表 -->
+<div id="chartOverlay" class="full">
+  <div class="full-box">
+    <div class="full-top"><span class="mode-label">ハングル早見表</span><button id="chartQuit">とじる</button></div>
+    <div id="chartShow"></div>
+    <div id="chartScroll"></div>
   </div>
 </div>
 
@@ -1280,7 +1299,8 @@ const originalData = {
   // --- 入門：文字を1つずつ覚えるステップと、文のしくみ ---
   // letters：ch＝文字、jamo＝その中で覚える部品、read＝読み、sound＝同じ音のグループ（省略時は read と同じ）、tip＝覚え方
   // words：そこまでの文字だけで読める単語（[韓国語, 日本語]）
-  const CHART_ROWS = [..."ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅎㅊㅋㅌㅍㄲㄸㅃㅆㅉ"], CHART_COLS = [..."ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅔ"]; // ハングル早見表の縦と横
+  // ハングル早見表の縦（韓国の辞書や表と同じ「가나다라…」の順）と横。CHART_MIX は母音を合わせた文字
+  const CHART_ROWS = [..."ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㄲㄸㅃㅆㅉ"], CHART_COLS = [..."ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅔ"], CHART_MIX = [..."얘예와왜외워웨위의"];
   const STEPS = [
     { id: "about", title: "ハングルのしくみ", sub: "まず1分読むだけ", body: [
       { p: "ハングルは絵や漢字ではなく、<b>ローマ字と同じ「音の部品」</b>の組み合わせです。部品を覚えれば、意味がわからなくても全部読めるようになります。" },
@@ -1381,7 +1401,7 @@ const originalData = {
       { h: "④ パッチムのあとは、にごらない" },
       { ex: ["학교", "学校（ハク＋キョ → ハッキョ）"] }
     ] },
-    { id: "chart", title: "ハングル早見表", sub: "文字を押すと音が出ます", chart: true, extra: true },
+    { id: "chart", title: "ハングル早見表", sub: "日本の「あかさたな」の表の韓国語版", chart: true, extra: true },
     { id: "tool", title: "読み方しらべ", sub: "韓国語を貼ると、カタカナの読みが出ます", tool: true, extra: true }
   ];
   const GRAMMAR = [
@@ -1913,6 +1933,7 @@ const originalData = {
     const box = el("div", "step" + (stepsDone[step.id] ? " done" : ""));
     box.dataset.id = step.id;
     const head = button("step-head", undefined, () => {
+      if (step.chart) { openChart(); return; }
       openStep = openStep === step.id ? null : step.id;
       const opened = openStep;
       document.querySelectorAll(".step.open").forEach(s => { s.classList.remove("open"); s.querySelector(".step-body").remove(); });
@@ -1932,7 +1953,6 @@ const originalData = {
   function createStepBody(step) {
     const body = el("div", "step-body");
     (step.body || []).forEach(block => body.append(renderBlock(block)));
-    if (step.chart) body.append(renderChart());
     if (step.tool) renderTool(body);
     if (step.letters) {
       const grid = el("div", "letters");
@@ -2011,25 +2031,50 @@ const originalData = {
     return b;
   }
 
+  // --- ハングル早見表（どのタブからでも開ける） ---
+  function openChart() {
+    openFull("chartOverlay");
+    if (!$("chartScroll").children.length) { $("chartScroll").append(renderChart()); showChartLetter("가"); }
+    $("chartScroll").scrollTop = 0;
+  }
+  function showChartLetter(ch) {
+    document.querySelectorAll(".chart button").forEach(b => b.classList.toggle("on", b.dataset.ch === ch));
+    const row = el("div", "pill-row");
+    row.append(button("pill", "🔊 もう一度", () => speak(ch)), button("pill", "🐢 ゆっくり", () => speak(ch, true)));
+    $("chartShow").replaceChildren(renderBuild(ch), row);
+  }
   function renderChart() {
-    const vowels = CHART_COLS, wrap = el("div", "scroll-x"), table = el("table", "chart"), top = el("tr");
-    top.append(el("th"), ...vowels.map(v => ko("th", "", v)));
+    const table = el("table", "chart"), top = el("tr");
+    const cell = ch => {
+      const td = el("td"), b = button("", undefined, () => { showChartLetter(ch); speak(ch); });
+      b.dataset.ch = ch;
+      const kana = toKana(ch);
+      b.append(ko("span", "", ch), el("small", "l" + kana.length, kana));
+      td.append(b);
+      return td;
+    };
+    const group = text => {
+      const tr = el("tr"), th = el("th", "group", text);
+      th.colSpan = CHART_COLS.length + 1;
+      tr.append(th);
+      table.append(tr);
+    };
+    top.append(el("th"), ...CHART_COLS.map(v => ko("th", "", v)));
     table.append(top);
     CHART_ROWS.forEach(c => {
+      if (c === "ㄲ") group("濃音（小さい「ッ」を付けるつもりの音）");
       const tr = el("tr");
-      tr.append(ko("th", "", c));
-      vowels.forEach(v => {
-        const ch = String.fromCharCode(0xac00 + (HANGUL_L.indexOf(c) * 21 + HANGUL_V.indexOf(v)) * 28);
-        const td = el("td"), b = button("", undefined, () => speak(ch));
-        b.append(ko("span", "", ch), el("small", "", toKana(ch)));
-        td.append(b);
-        tr.append(td);
-      });
+      tr.append(ko("th", "c", c), ...CHART_COLS.map(v => cell(String.fromCharCode(0xac00 + (HANGUL_L.indexOf(c) * 21 + HANGUL_V.indexOf(v)) * 28))));
       table.append(tr);
     });
-    wrap.append(table);
-    return wrap;
+    group("母音を合わせた文字");
+    const mix = el("tr");
+    mix.append(el("th"), ...CHART_MIX.map(cell));
+    table.append(mix);
+    return table;
   }
+  $("openChartBtn").addEventListener("click", openChart);
+  $("chartQuit").addEventListener("click", () => closeFull("chartOverlay"));
 
   function renderTool(body) {
     body.append(el("p", "", "歌詞やドラマのセリフ、看板の文字などを貼り付けると、読み方がカタカナで出ます。意味は出ません。"));
