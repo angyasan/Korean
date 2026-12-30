@@ -12,6 +12,7 @@
 | `scripts/check.js` | 単語データの点検 |
 | `scripts/generate-audio.js` | 音声づくり（GitHub Actions が自動で動かす） |
 | `audio/` | 自動で作られる音声。手で追加・削除・改名しない |
+| `AGENTS.md` / `CLAUDE.md` | AI への手順のメモ |
 | `icons/` | ホーム画面用のアイコン（`icon.svg` が元の絵。変えたら png も作り直し、`index.html` の `?v=` の番号も上げる） |
 
 ## 単語の足し方
@@ -22,6 +23,8 @@
     { jp: "友達", ko: "친구", example: ["제 친구예요."], exampleJp: ["私の友達です。"], basic: true },
     { jp: "行く", ko: "가다", yo: "가요", example: ["내일 학교에 가요."], exampleJp: ["明日、学校に行きます。"] },
 ```
+
+入れる場所：`talk`（会話）、`verbs`（動詞）、`nouns`（名詞）、`adjectives`（形容詞）、`adverbs`（副詞）、`numbers`（数･時間）、`particles`（助詞）、`pronouns`（代名詞）、`travel`（旅行）、`drama`（ドラマ）、`conjunctions`（接続詞）
 
 - `jp`：日本語訳 ／ `ko`：韓国語。同じ品詞の中で `ko` は重ならないようにする
 - `yo`：動詞と形容詞だけ。「〜요」の形。過去・否定・「〜したい」の形は、ここから自動で作る
