@@ -3,17 +3,7 @@
 //   node scripts/check.js 먹어요   その言葉のカタカナの読みを確かめる
 const fs = require("fs");
 const path = require("path");
-const vm = require("vm");
-
-const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-const cut = (from, to) => {
-  const start = html.indexOf(from), end = html.indexOf(to, start);
-  if (start < 0 || end < 0) throw new Error(`index.html に「${from}」が見つかりません`);
-  return html.slice(start, end);
-};
-const data = vm.runInNewContext(cut("const originalData = {", "\n};") + "\n}; originalData");
-const toKana = vm.runInNewContext(cut("  const PRON_FIX = [", "  // --- 入門：") + "; toKana");
-const lessons = vm.runInNewContext(cut("  const STEPS = [", "  const TYPES = {") + "; ({ STEPS, GRAMMAR, PARTICLE_QUIZ })");
+const { data, toKana, lessons, audioFile, collectTexts } = require("./audio-lib");
 
 if (process.argv[2]) {
   console.log(toKana(process.argv.slice(2).join(" ")));
@@ -68,3 +58,5 @@ if (errors.length) {
   process.exit(1);
 }
 console.log(`OK：${count}語（基本 ${Object.values(data).flat().filter(w => w.basic).length}語）、助詞クイズ ${lessons.PARTICLE_QUIZ.length}問、文字 ${lessons.STEPS.flatMap(s => s.letters || []).length}個`);
+const texts = collectTexts(), missing = texts.filter(t => !fs.existsSync(path.join(__dirname, "..", audioFile(t))));
+console.log(`AIの声：${texts.length}個のうち、まだ無いもの ${missing.length}個（GitHub に送ると自動で作られる）`);

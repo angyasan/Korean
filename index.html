@@ -274,7 +274,7 @@
   <div id="titleRow">
     <button id="homeBtn" title="入門の画面に戻る">📗 韓国語単語帳</button>
     <!-- バージョン：アプリの見た目や動きを変えたら、ここの数字を上げる -->
-    <span id="appVersion">v2.0.2</span>
+    <span id="appVersion">v2.1.0</span>
     <button id="openInfoBtn" aria-label="設定と記録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10.2"/><line x1="12" y1="10.5" x2="12" y2="17"/><line x1="10" y1="17" x2="14" y2="17"/><line x1="10.5" y1="10.5" x2="12" y2="10.5"/><circle cx="12" cy="7" r="1" fill="currentColor" stroke="none"/></svg></button>
   </div>
   <div class="tabs" id="tabs"></div>
@@ -391,9 +391,10 @@
     <div id="backupStatus" role="status"></div>
     <h4>🔊 音について</h4>
     <ul>
-      <li>音は、スマホやパソコンに入っている韓国語の読み上げで鳴らしています。ネットがなくても鳴ります。</li>
+      <li>自然なAIの声で鳴らします。一度聞いた音は、ネットがなくても鳴ります。</li>
+      <li>「読み方しらべ」に貼った文など、AIの声を用意していないものは、スマホやパソコンに入っている読み上げの声で鳴ります。</li>
       <li>音が出ないときは、消音モードを解除して、音量を上げてください。</li>
-      <li>iPhone は、設定 →「アクセシビリティ」→「読み上げコンテンツ」→「声」→「韓国語」で、もっと自然な声（拡張・プレミアム）を入れられます。</li>
+      <li>iPhone は、設定 →「アクセシビリティ」→「読み上げコンテンツ」→「声」→「韓国語」で、読み上げの声を足せます。</li>
     </ul>
     <h4>🔤 カタカナの読みについて</h4>
     <ul>
@@ -1272,6 +1273,7 @@ const originalData = {
   // --- 入門：文字を1つずつ覚えるステップと、文のしくみ ---
   // letters：ch＝文字、jamo＝その中で覚える部品、read＝読み、sound＝同じ音のグループ（省略時は read と同じ）、tip＝覚え方
   // words：そこまでの文字だけで読める単語（[韓国語, 日本語]）
+  const CHART_ROWS = [..."ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅎㅊㅋㅌㅍㄲㄸㅃㅆㅉ"], CHART_COLS = [..."ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅔ"]; // ハングル早見表の縦と横
   const STEPS = [
     { id: "about", title: "ハングルのしくみ", sub: "まず1分読むだけ", body: [
       { p: "ハングルは絵や漢字ではなく、<b>ローマ字と同じ「音の部品」</b>の組み合わせです。部品を覚えれば、意味がわからなくても全部読めるようになります。" },
@@ -1545,7 +1547,32 @@ const originalData = {
     return [item.yo, pastOf(item.yo), neg, want].map((text, i) => [labels[i], text]).filter(f => f[1]);
   }
 
-  // --- 音声：端末に入っている韓国語の読み上げを使う ---
+  // 読み上げ用に、記号を取り除く："(으)로" → "으로, 로"、"은/는" → "은, 는"
+  const speechText = item => item.say || item.ko.replace(/\((.)\)(\S+)/g, "$1$2, $2").replace(/〜/g, "").replace(/\//g, ", ").trim();
+
+  // --- 音声：前もって作ったAIの声（audio/）を鳴らす。なければ、端末に入っている韓国語の読み上げで鳴らす ---
+  const VOICE_TEST = "안녕하세요. 반갑습니다.";
+  // 読み上げる文字 → 音声のファイル名（scripts/audio-lib.js も、ここの計算をそのまま使う）
+  function audioFile(text) {
+    let h1 = 0x811c9dc5, h2 = 5381;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+      h2 = (Math.imul(h2, 33) + c) >>> 0;
+    }
+    return "audio/" + h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0") + ".mp3";
+  }
+  let aiVoice = false;                // AIの声が用意されているか
+  fetch(audioFile(VOICE_TEST)).then(res => { aiVoice = res.ok; }).catch(() => {});
+  // 押した瞬間に鳴るように、先にダウンロードしておく（sw.js が端末に残す）
+  const preloaded = new Set();
+  function preload(text) {
+    const file = text && audioFile(text.trim());
+    if (!aiVoice || !file || preloaded.has(file)) return;
+    preloaded.add(file);
+    fetch(file).catch(() => preloaded.delete(file));
+  }
+
   const NOVELTY_VOICES = /Eloquence|Grandma|Grandpa|Rocko|Shelley|Flo|Eddy|Reed|Sandy/i;
   let bestVoice = null, noVoice = false;
   function voiceQuality(v) {
@@ -1563,8 +1590,29 @@ const originalData = {
   refreshVoice();
   if ("speechSynthesis" in window) speechSynthesis.addEventListener?.("voiceschanged", refreshVoice);
 
-  let warnedNoVoice = false;
+  // 鳴らす部品は1つを使い回す（iPhoneでは、一度押して鳴らした部品なら、次から自動でも鳴らせる）
+  const player = new Audio();
+  let turn = 0;                       // 何回目の再生か。次の再生が始まったら、前の失敗は無視する
   function speak(text, slow) {
+    stopSpeaking();
+    text = text.trim();
+    const mine = turn;
+    const fail = () => { if (mine === turn) { turn++; speakWithDevice(text, slow); } };
+    player.onerror = fail;
+    player.src = audioFile(text);
+    player.preservesPitch = player.webkitPreservesPitch = true;
+    player.defaultPlaybackRate = player.playbackRate = slow ? 0.6 : 1;
+    const started = player.play();
+    if (started) started.catch(e => { if (e.name === "NotSupportedError") fail(); });
+  }
+  function stopSpeaking() {
+    turn++;
+    player.pause();
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+  }
+
+  let warnedNoVoice = false;
+  function speakWithDevice(text, slow) {
     if (!("speechSynthesis" in window)) return;
     if (!bestVoice) refreshVoice();
     if (noVoice && !warnedNoVoice) { warnedNoVoice = true; toast("この端末には韓国語の声が入っていないようです"); }
@@ -1575,10 +1623,7 @@ const originalData = {
     u.rate = slow ? 0.5 : 0.85;
     speechSynthesis.speak(u);
   }
-  const stopSpeaking = () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); };
-  // 読み上げ用に、記号を取り除く："(으)로" → "으로, 로"、"은/는" → "은, 는"
-  const speechText = item => item.say || item.ko.replace(/\((.)\)(\S+)/g, "$1$2, $2").replace(/〜/g, "").replace(/\//g, ", ").trim();
-
+  const cannotListen = () => noVoice && !aiVoice;
   // 押すと音が出る1行（韓国語・カナ・日本語）
   function sayRow(text, jp, label, say) {
     const b = button("say-row", undefined, () => speak(say || text));
@@ -1738,6 +1783,7 @@ const originalData = {
     } else {
       d.append(ko("span", "main-ko", item.ko), el("span", "kana", item.kana));
     }
+    preload(speechText(item));
     const row = el("div", "detail-btns");
     const star = button("control-btn star-btn", "", () => { setWeak(item.key, !isWeak(item.key)); showStar(); onWeakChange(); });
     const showStar = () => {
@@ -1959,10 +2005,10 @@ const originalData = {
   }
 
   function renderChart() {
-    const vowels = [..."ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅔ"], wrap = el("div", "scroll-x"), table = el("table", "chart"), top = el("tr");
+    const vowels = CHART_COLS, wrap = el("div", "scroll-x"), table = el("table", "chart"), top = el("tr");
     top.append(el("th"), ...vowels.map(v => ko("th", "", v)));
     table.append(top);
-    [..."ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅎㅊㅋㅌㅍㄲㄸㅃㅆㅉ"].forEach(c => {
+    CHART_ROWS.forEach(c => {
       const tr = el("tr");
       tr.append(ko("th", "", c));
       vowels.forEach(v => {
@@ -2016,6 +2062,7 @@ const originalData = {
     $("studyPrev").style.visibility = i ? "visible" : "hidden";
     $("studyNext").textContent = i + 1 < step.letters.length ? "次の文字" : "クイズへ";
     speak(l.ch);
+    if (step.letters[i + 1]) preload(step.letters[i + 1].ch);
   }
   $("studyPrev").addEventListener("click", () => { study.i--; showStudy(); });
   $("studyNext").addEventListener("click", () => {
@@ -2051,7 +2098,8 @@ const originalData = {
       if (small) b.append(el("small", "", small));
       return b;
     }));
-    if (q.listen) speak(q.say);
+    if (q.listen) speak(q.say); else preload(q.say);
+    if (mini.questions[mini.i + 1]) preload(mini.questions[mini.i + 1].say);
   }
   function answerMini(q, choice, btn) {
     if ($("miniJudge").children.length) return; // 回答済み
@@ -2123,7 +2171,7 @@ const originalData = {
       return [...first, ...pickOthers(pool.filter(x => !first.includes(x)), answer, 3)].slice(0, 3);
     }
     const old = shuffled(before.flatMap(s => s.letters)).slice(0, 3).map(readOf);
-    const letters = step.letters.flatMap(l => noVoice ? [readOf(l)] : [readOf(l), hearOf(l)]);
+    const letters = step.letters.flatMap(l => cannotListen() ? [readOf(l)] : [readOf(l), hearOf(l)]);
     return [...shuffled([...letters, ...old]), ...shuffled(step.words).slice(0, 4).map(wordOf)];
   }
   function startLetterQuiz(step) {
@@ -2182,9 +2230,9 @@ const originalData = {
     const size = {};
     ["tab", ...Object.keys(SCOPES)].forEach(s => { size[s] = wordsInScope(s).length; });
     if (!size[prefs.scope]) prefs.scope = size.tab ? "tab" : "basic";
-    if (noVoice && prefs.form === "listen") prefs.form = "choice";
+    if (cannotListen() && prefs.form === "listen") prefs.form = "choice";
     const scope = prefs.scope;
-    renderSeg("formSeg", Object.entries(FORMS).map(([k, [label, sub]]) => [k, label, sub, k === "listen" && noVoice]), prefs.form, v => { prefs.form = v; });
+    renderSeg("formSeg", Object.entries(FORMS).map(([k, [label, sub]]) => [k, label, sub, k === "listen" && cannotListen()]), prefs.form, v => { prefs.form = v; });
     renderSeg("scopeSeg", [
       ["basic", "基本の単語", `${size.basic}語`],
       ["tab", currentType === "intro" ? "タブ" : TYPES[currentType], `${size.tab}語`, !size.tab],
@@ -2376,7 +2424,9 @@ const originalData = {
     box.style.display = isCard() ? "none" : "";
     showJudge(isCard() ? ["showAnswerBtn"] : []);
     $("prevBtn").style.visibility = i > 0 ? "visible" : "hidden";
-    if (quiz.form === "listen") speak(speechText(item));
+    if (quiz.form === "listen") speak(speechText(item)); else preload(speechText(item));
+    const after = list[i + 1];
+    if (after) preload(speechText(byKey.get(after.key || after)));
   }
   function showJudge(ids) { ["showAnswerBtn", "wrongBtn", "rightBtn", "choiceNextBtn"].forEach(id => { $(id).hidden = !ids.includes(id); }); }
 
@@ -2498,14 +2548,14 @@ const originalData = {
   $("openInfoBtn").addEventListener("click", () => {
     renderStudyStats();
     refreshVoice();
-    $("voiceState").textContent = bestVoice ? `使っている声：${bestVoice.name}` : noVoice ? "この端末には韓国語の声が入っていないようです" : "端末の韓国語の声を使います";
+    $("voiceState").textContent = aiVoice ? "自然なAIの声" : bestVoice ? `使っている声：${bestVoice.name}` : noVoice ? "この端末には韓国語の声が入っていないようです" : "端末の韓国語の声を使います";
     $("backupStatus").textContent = "";
     $("infoOverlay").style.display = "flex";
   });
   const closeInfo = () => { $("infoOverlay").style.display = "none"; };
   $("infoCloseBtn").addEventListener("click", closeInfo);
   $("infoOverlay").addEventListener("click", e => { if (e.target === $("infoOverlay")) closeInfo(); });
-  $("voiceTestBtn").addEventListener("click", () => speak("안녕하세요. 반갑습니다."));
+  $("voiceTestBtn").addEventListener("click", () => speak(VOICE_TEST));
   $("weakListBtn").addEventListener("click", () => { closeInfo(); weakView = true; searchInput.value = ""; renderContent(); window.scrollTo(0, 0); });
 
   // 控え：ファイルに書き出して、消えたときに読み込む。読み込みでは、今ある分を消さずに足りない分だけ足す

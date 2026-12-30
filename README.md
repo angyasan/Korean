@@ -10,6 +10,8 @@
 | `index.html` | アプリ本体と全単語（1つのファイルに全部入っている） |
 | `sw.js` | オフライン用 |
 | `scripts/check.js` | 単語データの点検 |
+| `scripts/generate-audio.js` | 音声づくり（GitHub Actions が自動で動かす） |
+| `audio/` | 自動で作られる音声。手で追加・削除・改名しない |
 | `icons/` | ホーム画面用のアイコン（`icon.svg` が元の絵。変えたら png も作り直し、`index.html` の `?v=` の番号も上げる） |
 
 ## 単語の足し方
@@ -34,8 +36,17 @@ node scripts/check.js
 node scripts/check.js 친구예요   # カタカナの読みを確かめる
 ```
 
+## 音声
+
+音は、Google のAIの声で前もって作ったファイル（`audio/`）を鳴らします。前後の無音を切り、音量をそろえてあります。ないものは、端末の読み上げの声で鳴ります。
+
+`index.html` を変えて GitHub に送ると、まだない音声だけが自動で作られます。リポジトリの設定（Settings → Secrets and variables → Actions）に `GOOGLE_TTS_API_KEY` が必要です。
+
+声を変えて作り直すときは、`scripts/generate-audio.js` の声の名前を変え、`audio/` を空にして、`sw.js` の `AUDIO_CACHE` の番号を上げます。
+
 ## 気をつけること
 
+- API キーやトークンを、ファイルやコミットに書かない。このリポジトリは誰でも見られる
 - 端末に保存する名前には、必ず `ko:` を付ける（`store` を使えば自動で付く）。英語の単語帳と保存場所が同じなので、付けないと英語の学習記録を壊す
 - アプリの見た目や動きを変えたら、`index.html` の `appVersion` の番号を上げる。単語を足すだけなら上げない
 - 単語の `ko` を変えると、その単語の「苦手」と復習の記録は最初からになる
