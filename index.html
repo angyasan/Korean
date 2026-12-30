@@ -180,6 +180,7 @@
   #scopeNote { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
   #quizSheetBox > .big-btn { margin-top: 16px; }
   .saved-quiz { display: flex; gap: 6px; margin-bottom: 8px; }
+  .step-btns .saved-quiz { margin: 0; } .next-card .saved-quiz { margin-bottom: 14px; }
   .saved-quiz .go { flex: 1; min-height: 52px; padding: 6px 14px; border: none; border-radius: 12px; background: var(--orange); color: #1c1200; font-weight: bold; text-align: left; line-height: 1.3; }
   .saved-quiz .go small { display: block; font-weight: normal; }
   .saved-quiz .del { width: 52px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--muted); font-size: 13px; }
@@ -286,7 +287,7 @@
   <div id="titleRow">
     <button id="homeBtn" title="入門の画面に戻る">📗 韓国語単語帳</button>
     <!-- バージョン：アプリの見た目や動きを変えたら、ここの数字を上げる -->
-    <span id="appVersion">v2.2.1</span>
+    <span id="appVersion">v2.3.0</span>
     <button id="openChartBtn">早見表</button>
     <button id="openInfoBtn" aria-label="設定と記録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10.2"/><line x1="12" y1="10.5" x2="12" y2="17"/><line x1="10" y1="17" x2="14" y2="17"/><line x1="10.5" y1="10.5" x2="12" y2="10.5"/><circle cx="12" cy="7" r="1" fill="currentColor" stroke="none"/></svg></button>
   </div>
@@ -1776,7 +1777,10 @@ const originalData = {
     else if (weakView) renderWeakList();
     else if (currentType === "intro") renderIntro();
     else {
-      if (currentType === "particles") content.append(button("extra-banner", "🧩 助詞クイズ（穴埋め）", startParticleQuiz));
+      if (currentType === "particles") {
+        particleProgress().forEach(p => content.append(createResumeBtn(p, true)));
+        content.append(button("extra-banner", "🧩 助詞クイズ（穴埋め）", () => startParticleQuiz()));
+      }
       (listOrder || wordsOf(currentType)).forEach(item => content.append(createEntry(item)));
     }
   }
@@ -1903,21 +1907,24 @@ const originalData = {
   function markStep(id) { stepsDone[id] = 1; store.set("steps", stepsDone); }
   // 文字のステップの途中経過：studied＝「1文字ずつ覚える」を最後まで見たか、lastQuiz＝前回のクイズの [正解した数, 問題の数]
   let studied = store.get("studied", {}), lastQuiz = store.get("lastQuiz", {});
+  let miniSaves = store.get("miniSaves", {}), studyAt = store.get("studyAt", {});  // 途中経過（「途中から再開」のところを参照）
   const nextStep = () => letterSteps.find(s => !stepsDone[s.id]);
 
   function renderIntro() {
     const next = nextStep(), done = letterSteps.filter(s => stepsDone[s.id]).length;
     const card = el("div", "next-card");
+    const resume = [...letterSteps.filter(s => s.letters).flatMap(letterProgress), ...particleProgress()].sort((a, b) => b.at - a.at)[0];
     if (next) {
       card.append(el("div", "cap", done ? `文字 ${done} / ${letterSteps.length} ステップ完了` : "ハングルが1文字も読めなくて大丈夫。ここから順番に。"));
       const meter = el("div", "meter"), fill = el("i");
       fill.style.width = `${done / letterSteps.length * 100}%`;
       meter.append(fill);
-      card.append(meter, el("div", "ttl", `${done ? "次は" : "最初は"}「${next.title}」`), button("big-btn", done ? "つづける" : "はじめる", () => showStep(next.id)));
+      card.append(meter, el("div", "ttl", `${done ? "次は" : "最初は"}「${next.title}」`), button("big-btn" + (resume ? " sub" : ""), resume ? "このステップを開く" : done ? "つづける" : "はじめる", () => showStep(next.id)));
     } else {
       card.append(el("div", "cap", "🎉 文字のステップを全部クリアしました"), el("div", "ttl", "次は「基本の単語」をクイズで"),
         button("big-btn", "基本の単語でクイズ", () => { prefs.scope = "basic"; openQuizSheet(); }));
     }
+    if (resume) card.prepend(createResumeBtn(resume, true));
     content.append(card);
     content.append(el("div", "sec-title", "文字を覚える"));
     letterSteps.forEach((s, i) => content.append(createStep(s, i + 1)));
@@ -1979,7 +1986,10 @@ const originalData = {
       body.append(cards);
     } else if (!step.extra) {
       const btns = el("div", "step-btns");
-      if (step.particles) btns.append(button("big-btn", "🧩 助詞クイズで練習", startParticleQuiz));
+      if (step.particles) {
+        particleProgress().forEach(p => btns.append(createResumeBtn(p, true)));
+        btns.append(button("big-btn", "🧩 助詞クイズで練習", () => startParticleQuiz()));
+      }
       if (!stepsDone[step.id]) btns.append(button("big-btn" + (step.particles ? " sub" : ""), "読んだ", () => {
         markStep(step.id);
         const next = letterSteps.includes(step) && nextStep();
@@ -1994,6 +2004,8 @@ const originalData = {
   // 文字のステップのボタン。どこまで終わったかに合わせて、次にやることを一番目立たせる
   function createLetterBtns(step) {
     const btns = el("div", "step-btns"), study = () => startStudy(step), quiz = () => startLetterQuiz(step);
+    const progress = letterProgress(step), has = kind => progress.some(p => p.kind === kind);
+    progress.forEach(p => btns.append(createResumeBtn(p)));
     if (stepsDone[step.id]) {
       const next = nextStep(), again = el("div", "step-again");
       btns.append(el("div", "step-state", "✓ このステップはクリアしました"));
@@ -2003,8 +2015,10 @@ const originalData = {
       return btns;
     }
     const last = lastQuiz[step.id], seen = studied[step.id] || last;
-    if (last) btns.append(el("div", "step-state yet", `前回は ${last[1]}問中 ${last[0]}問 正解。${Math.ceil(last[1] * 0.8)}問でクリアです`));
-    btns.append(button("big-btn" + (seen ? " sub" : ""), seen ? "✓ 1文字ずつ覚える（もう一度見る）" : "① 1文字ずつ覚える", study), button("big-btn" + (seen ? "" : " sub"), "② クイズでたしかめる", quiz));
+    if (last && !has("quiz")) btns.append(el("div", "step-state yet", `前回は ${last[1]}問中 ${last[0]}問 正解。${Math.ceil(last[1] * 0.8)}問でクリアです`));
+    btns.append(
+      button("big-btn" + (seen || progress.length ? " sub" : ""), seen ? "✓ 1文字ずつ覚える（もう一度見る）" : has("study") ? "① 最初の文字から覚える" : "① 1文字ずつ覚える", study),
+      button("big-btn" + (seen && !progress.length ? "" : " sub"), has("quiz") ? "② クイズを最初からやる" : "② クイズでたしかめる", quiz));
     return btns;
   }
 
@@ -2116,13 +2130,15 @@ const originalData = {
 
   // --- 文字を1つずつ覚える ---
   let study = null;                   // { step, i }
-  function startStudy(step) {
-    study = { step, i: 0 };
+  function startStudy(step, from) {
+    study = { step, i: from || 0 };
     openFull("studyOverlay");
     showStudy();
   }
   function showStudy() {
     const { step, i } = study, l = step.letters[i];
+    if (i) studyAt[step.id] = [i, Date.now()]; else delete studyAt[step.id];
+    store.set("studyAt", studyAt);
     $("studyTitle").textContent = `${step.title}　${i + 1} / ${step.letters.length}`;
     $("studyBar").style.width = `${(i + 1) / step.letters.length * 100}%`;
     const row = el("div", "pill-row");
@@ -2142,17 +2158,44 @@ const originalData = {
     closeFull("studyOverlay");
     studied[study.step.id] = 1;
     store.set("studied", studied);
+    delete studyAt[study.step.id];
+    store.set("studyAt", studyAt);
     startLetterQuiz(study.step);
   });
-  $("studyQuit").addEventListener("click", () => closeFull("studyOverlay"));
+  $("studyQuit").addEventListener("click", () => {
+    closeFull("studyOverlay");
+    renderContent();
+    if (studyAt[study.step.id]) toast("途中まで保存しました");
+  });
 
   // --- 文字クイズ・助詞クイズ（選ぶとすぐ正解がわかる4択） ---
-  // 問題：{ kind, node(), say, choices: [[表示, 小さい字]], answer, note, blank }
+  // 問題：{ id, nodes(), say, choices: [[表示, 小さい字]], answer, note }
+  // 途中経過は1問答えるたびに保存する。miniSaves：slot（ステップの id か "particles"）→ { ids, i, ok, wrong, retry, at }
   let mini = null;
-  function runMini(title, questions, opts) {
-    mini = { title, questions, all: opts.all || questions, i: 0, ok: 0, wrong: [], make: opts.make, onPass: opts.onPass, onResult: opts.onResult, after: opts.after, retry: !!opts.retry };
+  function saveMini(i) {
+    miniSaves[mini.slot] = { ids: mini.questions.map(q => q.id), i, ok: mini.ok, wrong: mini.wrong.map(q => q.id), retry: mini.retry, at: Date.now() };
+    store.set("miniSaves", miniSaves);
+  }
+  function dropMini(slot) { delete miniSaves[slot]; store.set("miniSaves", miniSaves); }
+  // 保存した途中経過を、出せる問題に戻す。アプリの更新で問題が変わっていたら、消して最初からにする
+  function savedMini(slot, findOf) {
+    const saved = miniSaves[slot];
+    if (!saved) return null;
+    try {
+      const find = findOf(), questions = saved.ids.map(find), wrong = saved.wrong.map(find);
+      if (questions.length && [...questions, ...wrong].every(Boolean)) return { ...saved, questions, wrong };
+    } catch (e) {}
+    dropMini(slot);
+    return null;
+  }
+  const miniText = saved => (saved.retry ? "間違えた問題" : "クイズ") + (saved.i < saved.questions.length ? ` ${saved.i + 1} / ${saved.questions.length} 問目から` : "の結果を見る");
+  function runMini(title, questions, opts, saved) {
+    const from = saved || { i: 0, ok: 0, wrong: [] };
+    mini = { title, questions, slot: opts.slot, i: from.i, ok: from.ok, wrong: [...from.wrong], make: opts.make, onPass: opts.onPass, onResult: opts.onResult, after: opts.after, retry: !!opts.retry };
     $("miniTitle").textContent = title;
     openFull("miniOverlay");
+    if (mini.i >= questions.length) { finishMini(); return; }
+    if (mini.retry) saveMini(mini.i);
     showMini();
   }
   function showMini() {
@@ -2180,6 +2223,7 @@ const originalData = {
     const ok = choice === q.answer;
     if (!mini.retry) logAnswer(ok);
     if (ok) mini.ok++; else { mini.wrong.push(q); btn.classList.add("wrong"); }
+    saveMini(mini.i + 1);
     [...$("miniChoices").children].forEach(b => { if (b.dataset.value === q.answer) b.classList.add("correct"); });
     if (q.onAnswer) q.onAnswer(ok);
     $("miniNote").replaceChildren(el("div", ok ? "ok" : "ng", ok ? "⭕ 正解！" : "❌ 正解は「" + q.answer + "」"), el("div", "", q.note || ""));
@@ -2193,6 +2237,7 @@ const originalData = {
   function finishMini() {
     stopSpeaking();
     const m = mini, total = m.questions.length;
+    dropMini(m.slot);
     // 文字のステップは、8割以上正解するか、間違えた問題を全部正解しなおしたらクリア
     const passed = m.onPass && (m.retry ? !m.wrong.length : m.ok / total >= 0.8);
     if (passed) m.onPass();
@@ -2215,13 +2260,15 @@ const originalData = {
     $("miniJudge").replaceChildren(...btns);
   }
   function closeMini() { closeFull("miniOverlay"); renderContent(); }
-  $("miniQuit").addEventListener("click", closeMini);
+  $("miniQuit").addEventListener("click", () => { closeMini(); if (miniSaves[mini.slot]) toast("途中まで保存しました"); });
 
   const pickOthers = (pool, answer, n) => shuffled([...new Set(pool)].filter(x => x !== answer)).slice(0, n);
-  function letterQuestions(step) {
+  // make：新しく問題を選ぶ、find：id から同じ問題を作る（途中から再開するとき）
+  function letterMaker(step) {
     const at = STEPS.indexOf(step), before = STEPS.slice(0, at).filter(s => s.letters);
     const known = [...before, step].flatMap(s => s.letters), knownWords = [...before, step].flatMap(s => s.words);
     const readOf = l => ({
+      id: "r:" + l.ch,
       nodes: () => [ko("div", "mini-big", l.ch), el("div", "q-kana", "読み方は？")],
       say: l.ch, answer: l.read, note: l.tip,
       choices: [l.read, ...near(l, known.map(x => x.read), step.letters.map(x => x.read), l.read)].map(c => [c])
@@ -2230,13 +2277,14 @@ const originalData = {
     const hearOf = l => {
       const differ = list => list.filter(x => x.read !== l.read).map(x => x.ch);
       return {
-        listen: true, bigChoices: true,
+        id: "h:" + l.ch, listen: true, bigChoices: true,
         nodes: () => [button("listen-btn", "🔊", () => speak(l.ch)), el("p", "listen-cap", "聞こえた文字はどれ？")],
         say: l.ch, answer: l.ch, note: `${l.kana || l.read}。${l.tip}`,
         choices: [l.ch, ...near(l, differ(known), differ(step.letters), l.ch)].map(c => [c])
       };
     };
     const wordOf = ([text, jp]) => ({
+      id: "w:" + text,
       nodes: () => [ko("div", "mini-word", text), el("div", "q-kana", "読み方は？")],
       say: text, answer: toKana(text), note: `${text} ＝ ${jp}`,
       choices: [toKana(text), ...pickOthers(knownWords.map(w => toKana(w[0])), toKana(text), 3)].map(c => [c])
@@ -2246,38 +2294,69 @@ const originalData = {
       const first = pickOthers(same, answer, 3);
       return [...first, ...pickOthers(pool.filter(x => !first.includes(x)), answer, 3)].slice(0, 3);
     }
-    const old = shuffled(before.flatMap(s => s.letters)).slice(0, 3).map(readOf);
-    const letters = step.letters.flatMap(l => cannotListen() ? [readOf(l)] : [readOf(l), hearOf(l)]);
-    return [...shuffled([...letters, ...old]), ...shuffled(step.words).slice(0, 4).map(wordOf)];
+    return {
+      make: () => {
+        const old = shuffled(before.flatMap(s => s.letters)).slice(0, 3).map(readOf);
+        const letters = step.letters.flatMap(l => cannotListen() ? [readOf(l)] : [readOf(l), hearOf(l)]);
+        return [...shuffled([...letters, ...old]), ...shuffled(step.words).slice(0, 4).map(wordOf)];
+      },
+      find: id => {
+        const kind = id[0], text = id.slice(2);
+        if (kind === "w") { const w = step.words.find(w => w[0] === text); return w && wordOf(w); }
+        const l = step.letters.find(l => l.ch === text) || known.find(l => l.ch === text);
+        return l && (kind === "h" && !cannotListen() ? hearOf(l) : readOf(l));
+      }
+    };
   }
-  function startLetterQuiz(step) {
-    runMini(step.title, letterQuestions(step), {
-      make: () => letterQuestions(step),
+  function startLetterQuiz(step, saved) {
+    const { make } = letterMaker(step);
+    runMini(step.title, saved ? saved.questions : make(), {
+      slot: step.id, make, retry: saved && saved.retry,
       onPass: () => markStep(step.id),
       onResult: (ok, total) => { lastQuiz[step.id] = [ok, total]; store.set("lastQuiz", lastQuiz); },
       after: () => { const next = nextStep(); return next ? [`次へ：${next.title}`, () => showStep(next.id)] : null; }
-    });
+    }, saved);
   }
 
-  function particleQuestions() {
-    return shuffled(PARTICLE_QUIZ).slice(0, 10).map(q => {
-      const [before, after] = q.ko.split("___"), full = q.ko.replace("___", q.answer);
-      let blank, kana;
-      return {
-        nodes: () => {
-          const line = ko("div", "mini-sentence");
-          blank = el("span", "blank", "\u00a0");
-          line.append(before, blank, after);
-          kana = el("div", "q-kana", `${toKana(before)}＿＿${toKana(after)}`);
-          return [el("div", "", q.jp), line, kana];
-        },
-        onAnswer: ok => { blank.textContent = q.answer; blank.classList.toggle("wrong", !ok); kana.textContent = toKana(full); },
-        say: full, answer: q.answer, note: q.note,
-        choices: q.choices.map(c => [c, c === "예요" ? "エヨ" : toKana(c)])
-      };
-    });
+  function particleQuestion(q) {
+    const [before, after] = q.ko.split("___"), full = q.ko.replace("___", q.answer);
+    let blank, kana;
+    return {
+      id: q.ko,
+      nodes: () => {
+        const line = ko("div", "mini-sentence");
+        blank = el("span", "blank", "\u00a0");
+        line.append(before, blank, after);
+        kana = el("div", "q-kana", `${toKana(before)}＿＿${toKana(after)}`);
+        return [el("div", "", q.jp), line, kana];
+      },
+      onAnswer: ok => { blank.textContent = q.answer; blank.classList.toggle("wrong", !ok); kana.textContent = toKana(full); },
+      say: full, answer: q.answer, note: q.note,
+      choices: q.choices.map(c => [c, c === "예요" ? "エヨ" : toKana(c)])
+    };
   }
-  function startParticleQuiz() { runMini("助詞クイズ", particleQuestions(), { make: particleQuestions }); }
+  const particleQuestions = () => shuffled(PARTICLE_QUIZ).slice(0, 10).map(particleQuestion);
+  function startParticleQuiz(saved) {
+    runMini("助詞クイズ", saved ? saved.questions : particleQuestions(), { slot: "particles", make: particleQuestions, retry: saved && saved.retry }, saved);
+  }
+
+  // --- 途中から再開（文字を1つずつ・文字クイズ・助詞クイズ） ---
+  function letterProgress(step) {
+    const list = [], at = studyAt[step.id], quiz = savedMini(step.id, () => letterMaker(step).find);
+    if (at && step.letters[at[0]]) list.push({ kind: "study", at: at[1], title: step.title, text: `1文字ずつ ${at[0] + 1} / ${step.letters.length} 文字目から`, go: () => startStudy(step, at[0]) });
+    if (quiz) list.push({ kind: "quiz", at: quiz.at, title: step.title, text: miniText(quiz), go: () => startLetterQuiz(step, quiz) });
+    return list.sort((a, b) => b.at - a.at);
+  }
+  function particleProgress() {
+    const quiz = savedMini("particles", () => id => { const q = PARTICLE_QUIZ.find(q => q.ko === id); return q && particleQuestion(q); });
+    return quiz ? [{ kind: "quiz", at: quiz.at, title: "助詞クイズ", text: miniText(quiz), go: () => startParticleQuiz(quiz) }] : [];
+  }
+  function createResumeBtn(p, withTitle) {
+    const row = el("div", "saved-quiz"), go = button("go", "続きから再開", () => p.go());
+    go.append(el("small", "", (withTitle ? `${p.title.replace(/（.*）/, "")} ・ ` : "") + p.text));
+    row.append(go);
+    return row;
+  }
 
   // --- 単語クイズ：設定 ---
   // form：card＝めくって自分で判定、choice＝4択、listen＝音だけ聞いて意味を4択、read＝ハングルを見て読みを4択
