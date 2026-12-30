@@ -117,6 +117,9 @@
   .big-btn { display: block; width: 100%; min-height: 52px; padding: 10px; border: none; border-radius: 12px; background: var(--blue); color: #fff; font-size: 17px; font-weight: bold; }
   .big-btn:disabled { opacity: 0.4; }
   .big-btn.sub { background: var(--surface2); color: var(--ink); }
+  .step-state { padding: 10px 12px; border-radius: 12px; background: rgba(47,158,91,0.18); font-size: 15px; font-weight: bold; text-align: center; color: #7fdca3; }
+  .step-state.yet { background: rgba(255,152,0,0.14); color: #ffb74d; }
+  .step-again { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .build { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 8px 0; padding: 12px 8px; border: none; border-radius: 12px; background: var(--surface); }
   .build span { text-align: center; }
   .build .part { min-width: 46px; font-size: 28px; font-weight: bold; line-height: 1.2; }
@@ -283,7 +286,7 @@
   <div id="titleRow">
     <button id="homeBtn" title="入門の画面に戻る">📗 韓国語単語帳</button>
     <!-- バージョン：アプリの見た目や動きを変えたら、ここの数字を上げる -->
-    <span id="appVersion">v2.2.0</span>
+    <span id="appVersion">v2.2.1</span>
     <button id="openChartBtn">早見表</button>
     <button id="openInfoBtn" aria-label="設定と記録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10.2"/><line x1="12" y1="10.5" x2="12" y2="17"/><line x1="10" y1="17" x2="14" y2="17"/><line x1="10.5" y1="10.5" x2="12" y2="10.5"/><circle cx="12" cy="7" r="1" fill="currentColor" stroke="none"/></svg></button>
   </div>
@@ -1898,6 +1901,8 @@ const originalData = {
   let stepsDone = store.get("steps", {});
   let openStep = null;
   function markStep(id) { stepsDone[id] = 1; store.set("steps", stepsDone); }
+  // 文字のステップの途中経過：studied＝「1文字ずつ覚える」を最後まで見たか、lastQuiz＝前回のクイズの [正解した数, 問題の数]
+  let studied = store.get("studied", {}), lastQuiz = store.get("lastQuiz", {});
   const nextStep = () => letterSteps.find(s => !stepsDone[s.id]);
 
   function renderIntro() {
@@ -1962,9 +1967,7 @@ const originalData = {
         grid.append(b);
       });
       body.append(grid);
-      const btns = el("div", "step-btns");
-      btns.append(button("big-btn", "① 1文字ずつ覚える", () => startStudy(step)), button("big-btn sub", "② クイズでたしかめる", () => startLetterQuiz(step)));
-      body.append(btns);
+      body.append(createLetterBtns(step));
       body.append(el("h4", "", "ここまでの文字で読める単語"), el("p", "", "まず自分で読んでから、押して答えを見てください。"));
       const cards = el("div", "word-cards");
       step.words.forEach(([text, jp]) => {
@@ -1986,6 +1989,23 @@ const originalData = {
       body.append(btns);
     }
     return body;
+  }
+
+  // 文字のステップのボタン。どこまで終わったかに合わせて、次にやることを一番目立たせる
+  function createLetterBtns(step) {
+    const btns = el("div", "step-btns"), study = () => startStudy(step), quiz = () => startLetterQuiz(step);
+    if (stepsDone[step.id]) {
+      const next = nextStep(), again = el("div", "step-again");
+      btns.append(el("div", "step-state", "✓ このステップはクリアしました"));
+      if (next) btns.append(button("big-btn", `次へ：${next.title}`, () => showStep(next.id)));
+      again.append(button("control-btn", "もう一度覚える", study), button("control-btn", "もう一度クイズ", quiz));
+      btns.append(again);
+      return btns;
+    }
+    const last = lastQuiz[step.id], seen = studied[step.id] || last;
+    if (last) btns.append(el("div", "step-state yet", `前回は ${last[1]}問中 ${last[0]}問 正解。${Math.ceil(last[1] * 0.8)}問でクリアです`));
+    btns.append(button("big-btn" + (seen ? " sub" : ""), seen ? "✓ 1文字ずつ覚える（もう一度見る）" : "① 1文字ずつ覚える", study), button("big-btn" + (seen ? "" : " sub"), "② クイズでたしかめる", quiz));
+    return btns;
   }
 
   function renderBlock(b) {
@@ -2120,6 +2140,8 @@ const originalData = {
   $("studyNext").addEventListener("click", () => {
     if (study.i + 1 < study.step.letters.length) { study.i++; showStudy(); return; }
     closeFull("studyOverlay");
+    studied[study.step.id] = 1;
+    store.set("studied", studied);
     startLetterQuiz(study.step);
   });
   $("studyQuit").addEventListener("click", () => closeFull("studyOverlay"));
@@ -2128,7 +2150,7 @@ const originalData = {
   // 問題：{ kind, node(), say, choices: [[表示, 小さい字]], answer, note, blank }
   let mini = null;
   function runMini(title, questions, opts) {
-    mini = { title, questions, all: opts.all || questions, i: 0, ok: 0, wrong: [], make: opts.make, onPass: opts.onPass, after: opts.after, retry: !!opts.retry };
+    mini = { title, questions, all: opts.all || questions, i: 0, ok: 0, wrong: [], make: opts.make, onPass: opts.onPass, onResult: opts.onResult, after: opts.after, retry: !!opts.retry };
     $("miniTitle").textContent = title;
     openFull("miniOverlay");
     showMini();
@@ -2174,6 +2196,7 @@ const originalData = {
     // 文字のステップは、8割以上正解するか、間違えた問題を全部正解しなおしたらクリア
     const passed = m.onPass && (m.retry ? !m.wrong.length : m.ok / total >= 0.8);
     if (passed) m.onPass();
+    if (m.onResult && !m.retry) m.onResult(m.ok, total);
     $("miniBar").style.width = "100%";
     $("miniProgress").textContent = "";
     const box = el("div", "mini-result", `${total}問中 ${m.ok}問 正解！`);
@@ -2187,7 +2210,8 @@ const originalData = {
     const after = passed && m.after && m.after();
     if (after) add(after[0], "var(--blue)", () => { closeMini(); after[1](); });
     if (!m.wrong.length && !after) add("もう一度", "var(--blue)", () => runMini(m.title, m.make(), { ...m, retry: false }));
-    add("終わる", "#5a5f6b", closeMini);
+    // クリアしたら、そのステップを閉じて、「次は…」が見える一番上に戻る
+    add("終わる", "#5a5f6b", () => { if (passed) openStep = null; closeMini(); if (passed) window.scrollTo(0, 0); });
     $("miniJudge").replaceChildren(...btns);
   }
   function closeMini() { closeFull("miniOverlay"); renderContent(); }
@@ -2230,6 +2254,7 @@ const originalData = {
     runMini(step.title, letterQuestions(step), {
       make: () => letterQuestions(step),
       onPass: () => markStep(step.id),
+      onResult: (ok, total) => { lastQuiz[step.id] = [ok, total]; store.set("lastQuiz", lastQuiz); },
       after: () => { const next = nextStep(); return next ? [`次へ：${next.title}`, () => showStep(next.id)] : null; }
     });
   }
