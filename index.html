@@ -288,7 +288,7 @@
   <div id="titleRow">
     <button id="homeBtn" title="入門の画面に戻る">📗 韓国語単語帳</button>
     <!-- バージョン：アプリの見た目や動きを変えたら、ここの数字を上げる -->
-    <span id="appVersion">v2.3.1</span>
+    <span id="appVersion">v2.3.2</span>
     <button id="openChartBtn">早見表</button>
     <button id="openInfoBtn" aria-label="設定と記録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10.2"/><line x1="12" y1="10.5" x2="12" y2="17"/><line x1="10" y1="17" x2="14" y2="17"/><line x1="10.5" y1="10.5" x2="12" y2="10.5"/><circle cx="12" cy="7" r="1" fill="currentColor" stroke="none"/></svg></button>
   </div>
@@ -1285,7 +1285,7 @@ const originalData = {
       let row = L_ROW[c.L];
       if (i > 0 && TENSE[c.L] && VOICED[row] && !"ㄱㄷㅂ".includes(prev.T || "-")) row = VOICED[row];
       let kana = c.ui ? "ウィ" : KANA_ROWS[row][VOWEL_COL[c.V]];
-      if ("ㄲㄸㅃㅆㅉ".includes(c.L) && (!prev || !prev.T)) kana = "ッ" + kana;
+      if ("ㄲㄸㅃㅆㅉ".includes(c.L) && (!prev || !prev.T || "ㄴㄹㅁㅇ".includes(prev.T))) kana = "ッ" + kana; // 아빠 → アッパ、진짜 → チンッチャ
       let end = T_KANA[c.T];
       const next = s[i + 1];
       if (next && ((c.T === "ㄱ" && L_ROW[next.L] === "k") || (c.T === "ㅂ" && L_ROW[next.L] === "p"))) end = "ッ"; // 학교 → ハッキョ
