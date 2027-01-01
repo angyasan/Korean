@@ -147,6 +147,7 @@
   #chartShow .build { margin: 10px 0; padding: 8px; }
   #chartShow .pill-row { margin: 0 0 10px; }
   #chartScroll { flex: 1; min-height: 0; margin: 0 -8px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .chart-note { margin: 0; padding: 4px 8px 6px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
   .chart { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 1px 2px; }
   .chart th { height: 30px; padding: 0; background: var(--bg); font-size: 17px; font-weight: bold; color: #ffb74d; }
   .chart tr:first-child th { position: sticky; top: 0; z-index: 1; }
@@ -287,7 +288,7 @@
   <div id="titleRow">
     <button id="homeBtn" title="入門の画面に戻る">📗 韓国語単語帳</button>
     <!-- バージョン：アプリの見た目や動きを変えたら、ここの数字を上げる -->
-    <span id="appVersion">v2.3.0</span>
+    <span id="appVersion">v2.3.1</span>
     <button id="openChartBtn">早見表</button>
     <button id="openInfoBtn" aria-label="設定と記録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10.2"/><line x1="12" y1="10.5" x2="12" y2="17"/><line x1="10" y1="17" x2="14" y2="17"/><line x1="10.5" y1="10.5" x2="12" y2="10.5"/><circle cx="12" cy="7" r="1" fill="currentColor" stroke="none"/></svg></button>
   </div>
@@ -2068,7 +2069,7 @@ const originalData = {
   // --- ハングル早見表（どのタブからでも開ける） ---
   function openChart() {
     openFull("chartOverlay");
-    if (!$("chartScroll").children.length) { $("chartScroll").append(renderChart()); showChartLetter("가"); }
+    if (!$("chartScroll").children.length) { $("chartScroll").append(el("p", "chart-note", "ㄱ ㄷ ㅂ ㅈ は、途中では「ガ・ダ・バ・ジャ」"), renderChart()); showChartLetter("가"); }
     $("chartScroll").scrollTop = 0;
   }
   function showChartLetter(ch) {
